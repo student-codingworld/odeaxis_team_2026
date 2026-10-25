@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}My project{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">My project{% if allocations|length != 1 %}s{% endif %}</h1>
+        <p class="text-white-50 mb-0">{{ allocations|length }} allocation{{ allocations|length|pluralize:"s" }}</p>
+      </div>
+      <a href="{% url 'accounts:student_dashboard' %}" class="btn btn-outline-light btn-sm">&larr; Dashboard</a>
+    </div>
+
+    <div class="row g-3">
+      {% for allocation in allocations %}
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <h2 class="h6 mb-0">{{ allocation.project_template.title }}</h2>
+              {% if allocation.status == "APPROVED" %}
+              <span class="badge text-bg-success">{{ allocation.get_status_display }}</span>
+              {% elif allocation.status == "REJECTED" %}
+              <span class="badge text-bg-danger">{{ allocation.get_status_display }}</span>
+              {% elif allocation.status == "REVISION_REQUESTED" %}
+              <span class="badge text-bg-warning">{{ allocation.get_status_display }}</span>
+              {% else %}
+              <span class="badge text-bg-secondary">{{ allocation.get_status_display }}</span>
+              {% endif %}
+            </div>
+            <p class="small text-white-50 mb-2">
+              {{ allocation.project_template.project_code }}
+              &middot; {{ allocation.get_selected_difficulty_display }}
+              &middot; due {{ allocation.due_date|date:"d M Y H:i" }}
+            </p>
+            <a href="{% url 'projects:my_project_detail' pk=allocation.pk %}" class="btn btn-sm btn-accent">Open project</a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body text-center text-white-50 py-5">
+            <p class="mb-0">No project has been allocated to you yet. Projects appear here once an administrator assigns one to your enrollment.</p>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if is_paginated %}
+    <nav class="mt-3" aria-label="Pagination">
+      <ul class="pagination pagination-sm justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">&laquo;</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">&raquo;</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

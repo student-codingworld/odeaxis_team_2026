@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Payment {{ payment.enrollment.enrollment_number }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Payment &middot; {{ payment.enrollment.enrollment_number }}</h1>
+        <p class="text-white-50 mb-0">{{ payment.enrollment.student.full_name }} &middot; {{ payment.enrollment.batch.name }}</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'payments:payment_list' %}" class="btn btn-outline-light btn-sm">&larr; Payments</a>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Payment details</h2>
+            <ul class="list-unstyled small mb-0">
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Original amount</span>
+                <span>{{ payment.original_amount }} {{ payment.currency }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Discount</span>
+                <span>-{{ payment.discount_amount }} {{ payment.currency }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom fw-bold">
+                <span>Final amount</span>
+                <span class="text-accent">{{ payment.final_amount }} {{ payment.currency }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Amount paid</span>
+                <span>{{ payment.amount_paid }} {{ payment.currency }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Status</span>
+                <span>
+                  {% if payment.status == "VERIFIED" %}
+                  <span class="badge text-bg-success">{{ payment.get_status_display }}</span>
+                  {% elif payment.status == "REJECTED" %}
+                  <span class="badge text-bg-danger">{{ payment.get_status_display }}</span>
+                  {% elif payment.status == "SUBMITTED" or payment.status == "UNDER_REVIEW" %}
+                  <span class="badge text-bg-info">{{ payment.get_status_display }}</span>
+                  {% else %}
+                  <span class="badge text-bg-secondary">{{ payment.get_status_display }}</span>
+                  {% endif %}
+                </span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Transaction ID</span>
+                <span class="font-monospace">{{ payment.transaction_id|default:"-" }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Method</span>
+                <span>{{ payment.get_payment_method_display|default:"-" }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Additional reference</span>
+                <span>{{ payment.payment_reference|default:"-" }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Submitted</span>
+                <span>{{ payment.submitted_at|date:"d M Y H:i"|default:"-" }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1">
+                <span class="text-white-50">Verified</span>
+                <span>{% if payment.verified_at %}{{ payment.verified_at|date:"d M Y H:i" }} by {{ payment.verified_by.get_full_name|default:payment.verified_by.username }}{% else %}-{% endif %}</span>
+              </li>
+            </ul>
+
+            {% if payment.payment_proof %}
+            <div class="mt-3">
+              <a href="{% url 'payments:proof_file' payment.pk %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-download me-1" aria-hidden="true"></i>Download proof
+              </a>
+            </div>
+            {% endif %}
+
+            {% if payment.status == "REJECTED" and payment.rejection_reason %}
+            <div class="alert alert-danger mt-3 mb-0" role="alert">
+              <h3 class="h6 alert-heading">Rejection reason</h3>
+              <p class="mb-0 small">{{ payment.rejection_reason }}</p>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Verification actions</h2>
+            {% if payment.status == "SUBMITTED" or payment.status == "UNDER_REVIEW" %}
+            <p class="small text-white-50">Manual verification only - uploading
+            a proof never auto-verifies a payment.</p>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              {% if payment.status == "SUBMITTED" %}
+              <form method="post" action="{% url 'payments:payment_review' pk=payment.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-light btn-sm">Mark under review</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{% url 'payments:payment_verify' pk=payment.pk %}"
+                    data-confirm="Verify this payment? This unlocks certificate eligibility.">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success btn-sm">Verify payment</button>
+              </form>
+            </div>
+            <form method="post" action="{% url 'payments:payment_reject' pk=payment.pk %}" novalidate
+                  data-confirm="Reject this payment? The student can submit proof again.">
+              {% csrf_token %}
+              <div class="mb-3">
+                <label for="{{ reject_form.rejection_reason.id_for_label }}" class="form-label small">{{ reject_form.rejection_reason.label }} *</label>
+                {{ reject_form.rejection_reason }}
+                {% if reject_form.rejection_reason.errors %}<div class="text-danger small">{{ reject_form.rejection_reason.errors }}</div>{% endif %}
+                {% if reject_form.rejection_reason.help_text %}<div class="form-text">{{ reject_form.rejection_reason.help_text }}</div>{% endif %}
+              </div>
+              <button type="submit" class="btn btn-danger btn-sm">Reject with reason</button>
+            </form>
+            {% elif payment.status == "VERIFIED" %}
+            <div class="alert alert-success mb-0" role="status">
+              <p class="mb-0 small">Verified {{ payment.verified_at|date:"d M Y H:i" }}.
+              Certificate eligibility now accepts this payment.</p>
+            </div>
+            {% elif payment.status == "REJECTED" %}
+            <p class="small text-white-50 mb-0">Rejected. The student can upload a
+            corrected proof, which will return this payment to Submitted.</p>
+            {% else %}
+            <p class="small text-white-50 mb-0">Waiting for the student to upload
+            proof. No action is possible yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Certificate policy{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <nav aria-label="Breadcrumb" class="mb-3">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Certificate policy</li>
+      </ol>
+    </nav>
+
+    <h1 class="h2 mb-4">Certificate policy</h1>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <p class="text-white-50">
+          CodeAxis certificates represent completed, verified work. This policy
+          explains when they are issued, what they show, and when they can be
+          revoked.
+        </p>
+
+        <h2 class="h5 mt-4">When a certificate is issued</h2>
+        <ul>
+          <li>Your enrollment must be approved and active.</li>
+          <li>Your project submission must be approved by a reviewer.</li>
+          <li>You must pass the assigned MCQ examination.</li>
+          <li>Your payment must be verified by an administrator.</li>
+        </ul>
+        <p>All four conditions are enforced by the platform before a certificate number can be generated.</p>
+
+        <h2 class="h5 mt-4">What a certificate contains</h2>
+        <ul>
+          <li>A unique certificate number and a QR code pointing at the public verifier.</li>
+          <li>Snapshot details preserved at issue time: student name, program, campaign and batch, score, issue date and issuer.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">Verification</h2>
+        <p>
+          Anyone can verify a certificate on the
+          <a href="{% url 'certificates:verify' %}" class="link-light">public verifier</a>
+          using the certificate number or the QR code. Results are
+          <strong>VALID</strong>, <strong>REVOKED</strong>, <strong>EXPIRED</strong> or
+          <strong>NOT FOUND</strong>. The verifier never shows private documents
+          or internal notes.
+        </p>
+
+        <h2 class="h5 mt-4">Revocation</h2>
+        <ul>
+          <li>Certificates can be revoked by authorized administrators with a recorded reason.</li>
+          <li>Typical grounds: fraudulent submissions, misrepresented identity, improper payment, or policy violation.</li>
+          <li>Revocation is immediate and publicly visible on the verifier; the audit log records who revoked it and why.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">Reissuance</h2>
+        <p class="mb-0">
+          Where certificate content changes (for example corrected details),
+          an authorized administrator can reissue the certificate; the previous
+          issue record remains in the audit trail.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

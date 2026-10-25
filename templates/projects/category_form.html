@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}{% if category %}Edit category{% else %}Add category{% endif %}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container col-lg-6">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h1 class="h3 mb-0">{% if category %}Edit: {{ category.name }}{% else %}Add project category{% endif %}</h1>
+      <a href="{% url 'projects:category_list' %}" class="btn btn-outline-light btn-sm">&larr; Back</a>
+    </div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.errors %}
+      <div class="alert alert-danger" role="alert">Please correct the errors below.</div>
+      {% endif %}
+      <div class="mb-3">
+        <label class="form-label small">Name *</label>
+        {{ form.name }}
+        {% for e in form.name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="mb-3">
+        <label class="form-label small">Description</label>
+        {{ form.description }}
+      </div>
+      <div class="form-check mb-3">
+        {{ form.is_active }}
+        <label for="{{ form.is_active.id_for_label }}" class="form-check-label small">Active</label>
+      </div>
+      <button type="submit" class="btn btn-accent">Save category</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

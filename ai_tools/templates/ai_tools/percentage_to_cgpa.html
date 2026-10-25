@@ -1,0 +1,78 @@
+{% extends "ai_tools/cgpa_base.html" %}
+
+{% block calculator_body %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.percentage.id_for_label }}">{{ form.percentage.label }}</label>
+            {{ form.percentage }}
+            {% for err in form.percentage.errors %}
+            <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.conversion_rule.id_for_label }}">{{ form.conversion_rule.label }}</label>
+            {{ form.conversion_rule }}
+            {% if form.conversion_rule.help_text %}
+            <div class="form-text">{{ form.conversion_rule.help_text }}</div>
+            {% endif %}
+          </div>
+          <div class="mb-3" id="customDivisorRow" hidden>
+            <label class="form-label" for="{{ form.custom_divisor.id_for_label }}">{{ form.custom_divisor.label }}</label>
+            {{ form.custom_divisor }}
+            {% for err in form.custom_divisor.errors %}
+            <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <button type="submit" class="btn btn-accent">Convert</button>
+        </form>
+
+        {% if result %}
+        <div class="alert alert-success mt-4" role="status">
+          <h2 class="h6">Result</h2>
+          <p class="mb-1 fs-4">{{ result.value_rounded }} CGPA</p>
+          <p class="small mb-1"><strong>Formula:</strong> {{ result.formula }}</p>
+          <p class="small mb-0">{{ formula_explanation }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Why a custom divisor?</h2>
+        <p class="small text-muted mb-0">
+          The inverse of percentage&nbsp;=&nbsp;CGPA&times;9.5 is
+          CGPA&nbsp;=&nbsp;percentage/9.5, but not every institution uses
+          9.5 or 10. Enter the divisor printed in your university's
+          conversion memo for an accurate result.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var rule = document.getElementById("{{ form.conversion_rule.id_for_label }}");
+  var row = document.getElementById("customDivisorRow");
+  function sync() {
+    if (!rule || !row) return;
+    row.hidden = rule.value !== "custom";
+  }
+  if (rule) {
+    rule.addEventListener("change", sync);
+    sync();
+  }
+})();
+</script>
+{% endblock %}

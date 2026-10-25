@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tool.name }}{% endblock %}
+
+{% block extra_head %}
+<meta name="description" content="{{ meta_description }}">
+<link rel="canonical" href="{{ request.build_absolute_uri }}">
+{% endblock %}
+
+{% block content %}
+<section class="py-5 contrast-cards">
+  <div class="container">
+    <nav aria-label="Breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'ai_tools:landing' %}">AI Tools</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ tool.name }}</li>
+      </ol>
+    </nav>
+
+    <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+      <span class="ai-tool-icon-lg" aria-hidden="true"><i class="bi {{ tool.icon }}"></i></span>
+      <div>
+        <h1 class="h2 mb-1">{{ tool.name }}</h1>
+        <span class="badge text-bg-success">{{ tool.availability }}</span>
+      </div>
+    </div>
+
+    <p class="text-white-50" style="max-width: 48rem;">{{ tool.description }}</p>
+
+    {% block tool_body %}{% endblock %}
+  </div>
+</section>
+{% endblock %}

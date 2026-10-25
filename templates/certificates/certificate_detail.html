@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}{{ certificate.certificate_number }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1 font-monospace">{{ certificate.certificate_number }}</h1>
+        <p class="text-white-50 mb-0">{{ certificate.student_name_snapshot }} &middot; {{ certificate.program_name_snapshot }}</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'certificates:certificate_list' %}" class="btn btn-outline-light btn-sm">&larr; Certificates</a>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Details</h2>
+            <ul class="list-unstyled small mb-0">
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Status</span>
+                <span>
+                  {% if certificate.status == "VALID" %}
+                  <span class="badge text-bg-success">{{ certificate.get_status_display }}</span>
+                  {% elif certificate.status == "REVOKED" %}
+                  <span class="badge text-bg-danger">{{ certificate.get_status_display }}</span>
+                  {% else %}
+                  <span class="badge text-bg-secondary">{{ certificate.get_status_display }}</span>
+                  {% endif %}
+                </span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Student</span><span>{{ certificate.student_name_snapshot }}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Program</span><span>{{ certificate.program_name_snapshot }}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Campaign</span><span>{{ certificate.campaign_name_snapshot }}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Batch</span><span>{{ certificate.batch_name_snapshot }}</span></li>
+              {% if certificate.project_name_snapshot %}
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Project</span><span>{{ certificate.project_name_snapshot }}</span></li>
+              {% endif %}
+              {% if certificate.score_snapshot is not None %}
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Score</span><span>{{ certificate.score_snapshot }}%</span></li>
+              {% endif %}
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Template</span><span>{{ certificate.template.name }}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Issue date</span><span>{{ certificate.issue_date|date:"d M Y" }}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Issued by</span><span>{{ certificate.issued_by.get_full_name|default:certificate.issued_by.username|default:"-" }}</span></li>
+              <li class="d-flex justify-content-between py-1"><span class="text-white-50">Verification URL</span><span class="font-monospace small">{{ verification_url }}</span></li>
+            </ul>
+
+            {% if certificate.status == "REVOKED" %}
+            <div class="alert alert-danger mt-3 mb-0" role="alert">
+              <h3 class="h6 alert-heading">Revoked {{ certificate.revoked_at|date:"d M Y H:i" }} by {{ certificate.revoked_by.get_full_name|default:"admin" }}</h3>
+              <p class="mb-0 small">{{ certificate.revocation_reason }}</p>
+            </div>
+            {% endif %}
+            {% if certificate.reissued_by_certificate %}
+            <div class="alert alert-info mt-3 mb-0" role="status">
+              <p class="mb-0 small">Replaced by
+              <a href="{% url 'certificates:certificate_detail' pk=certificate.reissued_by_certificate.pk %}">
+              {{ certificate.reissued_by_certificate.certificate_number }}</a>.</p>
+            </div>
+            {% endif %}
+
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <a href="{% url 'certificates:certificate_download' pk=certificate.pk fmt='pdf' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF
+              </a>
+              <a href="{% url 'certificates:certificate_download' pk=certificate.pk fmt='jpg' %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-file-earmark-image me-1" aria-hidden="true"></i>JPG
+              </a>
+              <a href="{{ verification_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light">Public verification page</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body text-center">
+            <h2 class="h6 text-uppercase text-primary">Certificate</h2>
+            {% if certificate.jpg_file %}
+            <a href="{% url 'certificates:certificate_download' pk=certificate.pk fmt='jpg' %}">
+              <img src="{% url 'certificates:certificate_download' pk=certificate.pk fmt='jpg' %}"
+                   alt="Certificate {{ certificate.certificate_number }}"
+                   class="img-fluid rounded border border-secondary">
+            </a>
+            {% else %}
+            <p class="small text-white-50 mb-0">No rendered file available.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Actions</h2>
+            {% if certificate.status == "VALID" %}
+            <form method="post" action="{% url 'certificates:certificate_reissue' pk=certificate.pk %}" class="mb-3"
+                  data-confirm="Reissue this certificate? The current file will be replaced.">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-light btn-sm">Reissue (replaces this certificate)</button>
+            </form>
+            <form method="post" action="{% url 'certificates:certificate_revoke' pk=certificate.pk %}" novalidate
+                  data-confirm="Revoke this certificate? It will show as REVOKED on the public verifier.">
+              {% csrf_token %}
+              <div class="mb-3">
+                <label for="{{ revoke_form.revocation_reason.id_for_label }}" class="form-label small">{{ revoke_form.revocation_reason.label }} *</label>
+                {{ revoke_form.revocation_reason }}
+                {% if revoke_form.revocation_reason.errors %}<div class="text-danger small">{{ revoke_form.revocation_reason.errors }}</div>{% endif %}
+                {% if revoke_form.revocation_reason.help_text %}<div class="form-text">{{ revoke_form.revocation_reason.help_text }}</div>{% endif %}
+              </div>
+              <button type="submit" class="btn btn-danger btn-sm">Revoke certificate</button>
+            </form>
+            {% elif certificate.status == "REVOKED" %}
+            <form method="post" action="{% url 'certificates:certificate_reissue' pk=certificate.pk %}"
+                  data-confirm="Issue a replacement certificate? The current file will be replaced.">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-accent btn-sm">Reissue a replacement</button>
+            </form>
+            {% else %}
+            <p class="small text-white-50 mb-0">No actions are available for a {{ certificate.get_status_display|lower }} certificate.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

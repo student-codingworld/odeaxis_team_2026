@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}{{ template.title }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <span class="font-monospace small text-white-50">{{ template.project_code }}</span>
+        <h1 class="h3 mb-1">{{ template.title }}</h1>
+        <p class="text-white-50 mb-0">
+          {{ allocation.get_selected_difficulty_display }}
+          &middot; due {{ allocation.due_date|date:"d M Y H:i" }}
+        </p>
+      </div>
+      <a href="{% url 'projects:my_projects' %}" class="btn btn-outline-light btn-sm">&larr; My projects</a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <h2 class="h6 text-uppercase text-primary mb-0">Project brief</h2>
+              {% if allocation.status == "APPROVED" %}
+              <span class="badge text-bg-success">{{ allocation.get_status_display }}</span>
+              {% elif allocation.status == "REJECTED" %}
+              <span class="badge text-bg-danger">{{ allocation.get_status_display }}</span>
+              {% elif allocation.status == "REVISION_REQUESTED" %}
+              <span class="badge text-bg-warning">{{ allocation.get_status_display }}</span>
+              {% else %}
+              <span class="badge text-bg-secondary">{{ allocation.get_status_display }}</span>
+              {% endif %}
+            </div>
+            <p class="small">{{ template.description|linebreaksbr }}</p>
+            {% if template.objectives %}
+            <h3 class="h6 mt-3">Objectives</h3>
+            <p class="small mb-0">{{ template.objectives|linebreaksbr }}</p>
+            {% endif %}
+            {% if template.requirements %}
+            <h3 class="h6 mt-3">Requirements</h3>
+            <p class="small mb-0">{{ template.requirements|linebreaksbr }}</p>
+            {% endif %}
+            {% if template.expected_output %}
+            <h3 class="h6 mt-3">Expected output</h3>
+            <p class="small mb-0">{{ template.expected_output|linebreaksbr }}</p>
+            {% endif %}
+            {% if template.submission_instructions %}
+            <h3 class="h6 mt-3">Submission instructions</h3>
+            <p class="small mb-0">{{ template.submission_instructions|linebreaksbr }}</p>
+            {% endif %}
+            {% if allocation.special_instructions %}
+            <h3 class="h6 mt-3">Instructions from your administrator</h3>
+            <p class="small mb-0">{{ allocation.special_instructions|linebreaksbr }}</p>
+            {% endif %}
+            <p class="small text-white-50 mt-3 mb-0">
+              Accepted files: {{ template.allowed_file_types }}
+              &middot; max {{ template.maximum_file_size }} MB
+              &middot; suggested duration {{ template.suggested_duration_days }} day{{ template.suggested_duration_days|pluralize }}
+            </p>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Your submissions</h2>
+            {% for submission in submissions %}
+            <div class="border rounded p-3 mb-3 bg-body bg-opacity-10">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <span class="fw-semibold small">Version {{ submission.version_number }}</span>
+                <div>
+                  {% if submission.is_late %}<span class="badge text-bg-danger me-1">Late</span>{% endif %}
+                  {% if submission.status == "APPROVED" %}
+                  <span class="badge text-bg-success">{{ submission.get_status_display }}</span>
+                  {% elif submission.status == "REJECTED" %}
+                  <span class="badge text-bg-danger">{{ submission.get_status_display }}</span>
+                  {% elif submission.status == "REVISION_REQUESTED" %}
+                  <span class="badge text-bg-warning">{{ submission.get_status_display }}</span>
+                  {% else %}
+                  <span class="badge text-bg-secondary">{{ submission.get_status_display }}</span>
+                  {% endif %}
+                </div>
+              </div>
+              <p class="small text-white-50 mb-1">Submitted {{ submission.submitted_at|date:"d M Y H:i" }}</p>
+              <p class="small mb-1">
+                <a href="{% url 'projects:submission_file' submission.pk %}" rel="noopener">Download your file</a>
+                {% if submission.source_code_link %}
+                &middot; <a href="{{ submission.source_code_link }}" target="_blank" rel="noopener">Source link</a>
+                {% endif %}
+                {% if submission.live_project_link %}
+                &middot; <a href="{{ submission.live_project_link }}" target="_blank" rel="noopener">Live link</a>
+                {% endif %}
+              </p>
+              {% if submission.marks_awarded is not None %}
+              <p class="small mb-1">Marks: <strong>{{ submission.marks_awarded }}</strong> / {{ template.maximum_marks }}</p>
+              {% endif %}
+              {% if submission.reviewer_feedback %}
+              <p class="small mb-0"><span class="text-white-50">Reviewer feedback:</span> {{ submission.reviewer_feedback|linebreaksbr }}</p>
+              {% endif %}
+            </div>
+            {% empty %}
+            <p class="small text-white-50 mb-0">You have not submitted anything yet.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        {% if can_submit %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">
+              {% if allocation.status == "REVISION_REQUESTED" %}Resubmit your project{% else %}Submit your project{% endif %}
+            </h2>
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger small mb-3">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <form method="post" action="{% url 'projects:my_project_submit' pk=allocation.pk %}" enctype="multipart/form-data" novalidate>
+              {% csrf_token %}
+              <div class="mb-3">
+                <label for="{{ form.submission_file.id_for_label }}" class="form-label small">Submission file *</label>
+                {{ form.submission_file }}
+                {% if form.submission_file.errors %}<div class="text-danger small">{{ form.submission_file.errors }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label for="{{ form.source_code_link.id_for_label }}" class="form-label small">{{ form.source_code_link.label }}</label>
+                {{ form.source_code_link }}
+                {% if form.source_code_link.errors %}<div class="text-danger small">{{ form.source_code_link.errors }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label for="{{ form.live_project_link.id_for_label }}" class="form-label small">{{ form.live_project_link.label }}</label>
+                {{ form.live_project_link }}
+                {% if form.live_project_link.errors %}<div class="text-danger small">{{ form.live_project_link.errors }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label for="{{ form.student_notes.id_for_label }}" class="form-label small">{{ form.student_notes.label }}</label>
+                {{ form.student_notes }}
+              </div>
+              <button type="submit" class="btn btn-accent w-100">
+                {% if allocation.status == "REVISION_REQUESTED" %}Resubmit project{% else %}Submit project{% endif %}
+              </button>
+            </form>
+          </div>
+        </div>
+        {% else %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Submissions closed</h2>
+            <p class="small text-white-50 mb-0">
+              This project is {{ allocation.get_status_display|lower }} and is not accepting new submissions right now.
+            </p>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="card border-0 shadow-sm mt-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Timeline</h2>
+            <dl class="row small mb-0">
+              <dt class="col-sm-5 text-white-50">Allocated</dt>
+              <dd class="col-sm-7">{{ allocation.allocation_date|date:"d M Y" }}</dd>
+              <dt class="col-sm-5 text-white-50">Start</dt>
+              <dd class="col-sm-7">{{ allocation.start_date|date:"d M Y" }}</dd>
+              <dt class="col-sm-5 text-white-50">Due</dt>
+              <dd class="col-sm-7 {% if allocation.due_date < now %}text-danger{% endif %}">{{ allocation.due_date|date:"d M Y H:i" }}</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

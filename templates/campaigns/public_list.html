@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Internship campaigns{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <h1 class="h3 mb-1">Internship campaigns</h1>
+    <p class="text-white-50 mb-4">Open CodeAxis internship campaigns. Every campaign is configured and priced by our offer team.</p>
+
+    <div class="row g-4">
+      {% for campaign in campaigns %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card border-0 shadow-sm h-100">
+          {% if campaign.banner_image %}
+          <img src="{% url 'campaigns:banner' campaign.pk %}" class="card-img-top" alt="{{ campaign.name }}">
+          {% endif %}
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <h2 class="h6 mb-0">{{ campaign.name }}</h2>
+              <span class="badge text-bg-primary">{{ campaign.get_campaign_type_display }}</span>
+            </div>
+            <p class="small text-white-50">Displays until {{ campaign.display_end|date:"d M Y" }}</p>
+            <p class="small flex-grow-1">{{ campaign.short_description|truncatechars:140 }}</p>
+            {% if campaign.registration_paused %}
+            <span class="badge text-bg-warning align-self-start mb-2">Registration paused</span>
+            {% endif %}
+            <a href="{% url 'campaigns:public_detail' slug=campaign.slug %}" class="btn btn-accent btn-sm mt-auto">View campaign</a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12">
+        <div class="alert alert-secondary" role="status">No campaigns are open right now. Please check back soon.</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

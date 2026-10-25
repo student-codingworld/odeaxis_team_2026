@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block extra_head %}
+<meta name="description" content="{{ meta_description }}">
+<link rel="canonical" href="{{ request.build_absolute_uri }}">
+{% endblock %}
+
+{% block content %}
+<section class="py-5 contrast-cards">
+  <div class="container">
+    <nav aria-label="Breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'ai_tools:landing' %}">AI Tools</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'ai_tools:cgpa_calculator' %}">CGPA Calculator</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ page_title }}</li>
+      </ol>
+    </nav>
+
+    <h1 class="h2 mb-2">{{ page_title }}</h1>
+    <p class="text-white-50" style="max-width: 48rem;">{{ page_intro }}</p>
+
+    {% block calculator_body %}{% endblock %}
+
+    <div class="card shadow-sm mt-4">
+      <div class="card-body">
+        <h2 class="h6">Other calculators</h2>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-outline-light btn-sm" href="{% url 'ai_tools:cgpa_to_percentage' %}">CGPA to percentage</a>
+          <a class="btn btn-outline-light btn-sm" href="{% url 'ai_tools:percentage_to_cgpa' %}">Percentage to CGPA</a>
+          <a class="btn btn-outline-light btn-sm" href="{% url 'ai_tools:semester_gpa' %}">Semester GPA</a>
+          <a class="btn btn-outline-light btn-sm" href="{% url 'ai_tools:overall_cgpa' %}">Overall CGPA</a>
+          <a class="btn btn-outline-light btn-sm" href="{% url 'ai_tools:target_cgpa' %}">Target CGPA</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

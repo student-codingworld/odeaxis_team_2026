@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{% if template %}Edit template{% else %}New certificate template{% endif %}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{% if template %}Edit {{ template.template_code }}{% else %}New certificate template{% endif %}</h1>
+        <p class="text-white-50 mb-0">Controlled placeholders are resolved at issuance time</p>
+      </div>
+      <a href="{% url 'certificates:template_list' %}" class="btn btn-outline-light btn-sm">&larr; Templates</a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <form method="post" enctype="multipart/form-data" novalidate>
+              {% csrf_token %}
+              {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+              <div class="row g-3">
+                {% for field in form %}
+                <div class="{% if field.name == 'body_text' %}col-12{% else %}col-md-6{% endif %}">
+                  <label for="{{ field.id_for_label }}" class="form-label small">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                  {{ field }}
+                  {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+                  {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                </div>
+                {% endfor %}
+              </div>
+              <button type="submit" class="btn btn-accent mt-3">Save template</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Allowed placeholders</h2>
+            <p class="small text-white-50">Use only these tokens, wrapped in double braces:</p>
+            <ul class="list-unstyled small font-monospace mb-0">
+              {% for token in placeholder_list %}
+              <li>{{ token }}</li>
+              {% endfor %}
+            </ul>
+            <p class="small text-white-50 mt-2 mb-0">Example: <code>Hello &#123;&#123;student_name&#125;&#125;</code></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

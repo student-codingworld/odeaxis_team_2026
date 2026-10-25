@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Application {{ application.application_number }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <span class="font-monospace small text-white-50">{{ application.application_number }}</span>
+        <h1 class="h3 mb-1">{{ application.student.full_name }}</h1>
+        <p class="text-white-50 mb-0">
+          {{ application.batch.name }} &middot; {{ application.batch.campaign.name }}
+          &middot; applied {{ application.application_date|date:"d M Y" }}
+        </p>
+      </div>
+      <a href="{% url 'enrollments:admin_list' %}" class="btn btn-outline-light btn-sm">&larr; All applications</a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <h2 class="h6 text-uppercase text-primary mb-0">Application</h2>
+              {% if application.status == "APPROVED" %}
+              <span class="badge text-bg-success">{{ application.get_status_display }}</span>
+              {% elif application.status == "REJECTED" %}
+              <span class="badge text-bg-danger">{{ application.get_status_display }}</span>
+              {% elif application.status == "WAITLISTED" %}
+              <span class="badge text-bg-info">{{ application.get_status_display }}</span>
+              {% elif application.status == "WITHDRAWN" %}
+              <span class="badge text-bg-secondary">{{ application.get_status_display }}</span>
+              {% else %}
+              <span class="badge text-bg-warning">{{ application.get_status_display }}</span>
+              {% endif %}
+            </div>
+            <h3 class="h6">Statement of interest</h3>
+            <p class="small">{{ application.statement|linebreaksbr }}</p>
+
+            <h3 class="h6 mt-3">Supporting document</h3>
+            {% if application.supporting_document %}
+            <a class="small" href="{% url 'enrollments:application_document' application.pk %}">Download document</a>
+            {% else %}
+            <span class="small text-white-50">None provided</span>
+            {% endif %}
+
+            {% if application.reviewed_by %}
+            <hr>
+            <h3 class="h6">Review</h3>
+            <p class="small text-white-50 mb-1">
+              By {{ application.reviewed_by.get_full_name }}
+              {% if application.reviewed_at %}on {{ application.reviewed_at|date:"d M Y H:i" }}{% endif %}
+            </p>
+            {% if application.review_notes %}
+            <p class="small mb-0">{{ application.review_notes|linebreaksbr }}</p>
+            {% endif %}
+            {% endif %}
+          </div>
+        </div>
+
+        {% if application.enrollments.exists %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Enrollment confirmed</h2>
+            {% for enrollment in application.enrollments.all %}
+            <p class="small mb-0">
+              <span class="font-monospace">{{ enrollment.enrollment_number }}</span>
+              &middot; {{ enrollment.get_status_display }}
+              &middot; final {{ enrollment.final_price_snapshot }} {{ enrollment.currency_snapshot }}
+            </p>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Student</h2>
+            <p class="small mb-1">
+              <a href="{% url 'students:admin_detail' pk=application.student.pk %}">{{ application.student.full_name }}</a>
+              &middot; {{ application.student.get_status_display }}
+            </p>
+            <p class="small mb-1">{{ application.student.user.email }}</p>
+            <p class="small mb-0">
+              {{ application.student.display_course }}
+              {% if application.student.college_name %} &middot; {{ application.student.college_name }}{% endif %}
+            </p>
+          </div>
+        </div>
+
+        {% if can_review or can_decide or can_waitlist %}
+        <div class="card border-0 shadow-sm mt-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Actions</h2>
+
+            {% if can_review %}
+            <form method="post" action="{% url 'enrollments:review' pk=application.pk %}" class="mb-3">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-light btn-sm w-100">Mark under review</button>
+            </form>
+            {% endif %}
+
+            {% if can_decide %}
+            <form method="post" action="{% url 'enrollments:approve' pk=application.pk %}" class="mb-3"
+                  onsubmit="return confirm('Approve and confirm the enrollment?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-accent btn-sm w-100">Approve &amp; confirm enrollment</button>
+            </form>
+
+            <form method="post" action="{% url 'enrollments:reject' pk=application.pk %}" class="mb-3"
+                  data-confirm="Reject this application? The student will be notified.">
+              {% csrf_token %}
+              <label for="{{ reject_form.reason.id_for_label }}" class="form-label small">Rejection reason *</label>
+              {{ reject_form.reason }}
+              <button type="submit" class="btn btn-outline-danger btn-sm mt-2 w-100">Reject application</button>
+            </form>
+
+            {% if can_waitlist %}
+            <form method="post" action="{% url 'enrollments:waitlist' pk=application.pk %}">
+              {% csrf_token %}
+              <label for="{{ waitlist_form.reason.id_for_label }}" class="form-label small">Waitlist reason (optional)</label>
+              {{ waitlist_form.reason }}
+              <button type="submit" class="btn btn-outline-info btn-sm mt-2 w-100">Move to waitlist</button>
+            </form>
+            {% endif %}
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

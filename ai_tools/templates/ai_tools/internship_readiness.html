@@ -1,0 +1,168 @@
+{% extends "ai_tools/tool_base.html" %}
+
+{% block tool_body %}
+<div class="row g-4 mt-2">
+  <div class="col-lg-7">
+    {% if readiness %}
+    <div class="card shadow-sm" id="readiness-report">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+          <h2 class="h5 mb-0">Your readiness score</h2>
+          {% if readiness.overall is not None %}
+          <span class="badge {% if readiness.overall >= 70 %}text-bg-success{% elif readiness.overall >= 45 %}text-bg-warning{% else %}text-bg-danger{% endif %} fs-6">
+            Overall: {{ readiness.overall }} / 100
+          </span>
+          {% else %}
+          <span class="badge text-bg-secondary fs-6">Not yet scoreable</span>
+          {% endif %}
+        </div>
+
+        {% if readiness.overall is None %}
+        <div class="alert alert-info" role="status">
+          There is not enough verified platform data yet to compute an
+          overall score. Complete assessments, projects or profile fields
+          below and return - components without evidence are marked
+          unassessed rather than scored as zero.
+        </div>
+        {% else %}
+        <p class="small text-muted mb-2">
+          Computed from verified CodeAxis data using the published weights.
+          Unassessed weight ({{ readiness.unassessed_weight|floatformat:2 }})
+          is excluded and re-normalised - missing evidence neither rewards
+          nor punishes you.
+        </p>
+        {% endif %}
+
+        <p class="small text-muted">{{ readiness.disclaimer }}</p>
+
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th scope="col">Component</th>
+                <th scope="col" style="width: 5rem;">Weight</th>
+                <th scope="col" style="width: 6rem;">Score</th>
+                <th scope="col">Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for component in readiness.components %}
+              <tr>
+                <td><strong>{{ component.label }}</strong></td>
+                <td>{{ component.weight|floatformat:2 }}</td>
+                <td>
+                  {% if component.assessed %}
+                  <span class="badge {% if component.score >= 70 %}text-bg-success{% elif component.score >= 45 %}text-bg-warning{% else %}text-bg-danger{% endif %}">
+                    {{ component.score|floatformat:1 }}
+                  </span>
+                  {% else %}
+                  <span class="badge text-bg-secondary" title="No qualifying verified data">Unassessed</span>
+                  {% endif %}
+                </td>
+                <td class="small">
+                  {{ component.explanation }}
+                  {% if component.details %}
+                  <ul class="small mb-0 mt-1">
+                    {% for detail in component.details %}
+                    <li>{{ detail }}</li>
+                    {% endfor %}
+                  </ul>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+      <div class="card-body">
+        <h2 class="h6">How to improve</h2>
+        <p class="small text-muted">
+          Potential points use the same weighted model - no arbitrary
+          bonus points are added on top.
+        </p>
+        {% if improvement_steps %}
+        <ol class="list-group list-group-numbered">
+          {% for step in improvement_steps %}
+          <li class="list-group-item d-flex justify-content-between align-items-start">
+            <div class="ms-2 me-auto">
+              <div class="fw-bold">{{ step.label }}</div>
+              <div class="small">{{ step.action }}</div>
+            </div>
+            <span class="badge text-bg-primary ms-2">
+              +{{ step.potential_points|floatformat:1 }} pts
+            </span>
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}
+        <p class="small text-muted mb-0">
+          All components are already at full marks - excellent preparation.
+        </p>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Sign in to see your score</h2>
+        <p class="small text-muted">
+          The readiness score uses your verified CodeAxis data, so it is
+          only available on your own student account.
+        </p>
+        <a class="btn btn-accent btn-sm" href="{% url 'accounts:login' %}">
+          <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign in
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm mt-4">
+      <div class="card-body">
+        <h2 class="h6">How scoring works</h2>
+        <p class="small text-muted mb-2">
+          Verified CodeAxis data is weighted as follows:
+        </p>
+        <ul class="small mb-0">
+          <li>Resume &mdash; 20%</li>
+          <li>Skills (from graded assessments) &mdash; 25%</li>
+          <li>Assessments &mdash; 20%</li>
+          <li>Projects &mdash; 20%</li>
+          <li>Certifications &mdash; 10%</li>
+          <li>Profile completion &mdash; 5%</li>
+        </ul>
+        <p class="small text-muted mt-2 mb-0">
+          Components without qualifying data are marked unassessed rather
+          than silently scored as zero or full marks. Claimed skills are
+          never treated as verified assessments. Recalculation happens
+          automatically when qualifying evidence changes.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Related tools</h2>
+        <p class="small text-muted">
+          Improve resume evidence with the free scanners, then plan skill
+          gaps with a roadmap.
+        </p>
+        <a class="btn btn-outline-light btn-sm d-block mb-2" href="{% url 'ai_tools:ats_resume_checker' %}">
+          ATS Resume Checker
+        </a>
+        <a class="btn btn-outline-light btn-sm d-block mb-2" href="{% url 'ai_tools:career_roadmap' %}">
+          Career Roadmap Generator
+        </a>
+        <a class="btn btn-outline-light btn-sm d-block" href="{% url 'core:programs' %}">
+          Browse programs
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="card auth-card shadow border-0">
+        <div class="card-body p-4">
+          <h1 class="h4 mb-1 text-dark fw-bold">Sign in to CodeAxis</h1>
+          <p class="text-white-50 small mb-4">Use your team or student credentials.</p>
+
+          {% if lockout_message %}
+          <div class="alert alert-warning" role="alert">
+            {{ lockout_message }}
+          </div>
+          {% elif form.errors %}
+          <div class="alert alert-danger" role="alert">
+            Invalid username or password. Please try again.
+          </div>
+          {% endif %}
+
+          {% if next and user.is_authenticated %}
+          <div class="alert alert-warning" role="alert">
+            Your account does not have access to this page.
+          </div>
+          {% endif %}
+
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+              <label for="{{ form.username.id_for_label }}" class="form-label text-dark fw-semibold">Username</label>
+              <input type="text" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}"
+                     class="form-control{% if form.username.errors %} is-invalid{% endif %}"
+                     value="{{ form.username.value|default:'' }}" required autofocus
+                     autocomplete="username" aria-required="true">
+              {% for error in form.username.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <div class="mb-3">
+              <label for="{{ form.password.id_for_label }}" class="form-label text-dark fw-semibold">Password</label>
+              <input type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}"
+                     class="form-control{% if form.password.errors %} is-invalid{% endif %}"
+                     required autocomplete="current-password" aria-required="true">
+              {% for error in form.password.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <input type="hidden" name="next" value="{{ next }}">
+            <button type="submit" class="btn btn-accent w-100 mt-2">Sign in</button>
+          </form>
+
+          <div class="d-flex justify-content-between mt-3 small">
+            <a href="{% url 'accounts:password_reset' %}">Forgot password?</a>
+            <a href="{% url 'accounts:verify_team_email' %}">Verify team email</a>
+          </div>
+          <div class="mt-2 small"><a href="{% url 'core:home' %}">Back to home</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

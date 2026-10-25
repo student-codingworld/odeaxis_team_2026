@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Exam in progress{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ template.title }}</h1>
+        <p class="text-white-50 mb-0">
+          Attempt {{ attempt.attempt_number }} &middot; {{ attempt.attempt_questions.count }} questions
+        </p>
+      </div>
+      <div class="text-end">
+        <div class="fs-5 font-monospace" id="timer" aria-live="polite">{{ seconds_left }}</div>
+        <div class="small text-white-50">seconds remaining</div>
+      </div>
+    </div>
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger small mb-3">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" action="{% url 'examinations:attempt' pk=attempt.pk %}" id="exam-form">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <h2 class="h6">{{ field.label }}</h2>
+          <div class="mt-2">
+            {% for choice in field %}
+            <div class="form-check">
+              {{ choice.tag }}
+              <label class="form-check-label small" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-accent"
+              onclick="return confirm('Submit your answers? This cannot be undone.');">
+        Submit exam
+      </button>
+    </form>
+  </div>
+</section>
+
+<script>
+(function () {
+  var timer = document.getElementById("timer");
+  var form = document.getElementById("exam-form");
+  if (!timer || !form) return;
+  var remaining = parseInt(timer.textContent, 10) || 0;
+  var interval = setInterval(function () {
+    remaining -= 1;
+    timer.textContent = remaining;
+    if (remaining <= 0) {
+      clearInterval(interval);
+      alert("Time is up - your answers will be submitted and graded now.");
+      form.submit();
+    }
+  }, 1000);
+  form.addEventListener("submit", function () { clearInterval(interval); });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Verify certificate{% endblock %}
+
+{% block content %}
+<section class="py-4 contrast-cards">
+  <div class="container">
+    <div class="mb-4">
+      <h1 class="h3 mb-1">Verify a certificate</h1>
+      <p class="text-white-50 mb-0">Enter a certificate number or scan the QR code on the certificate</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <form method="get" action="{% url 'certificates:verify' %}" class="row g-2">
+              <div class="col-9">
+                <label for="id_q" class="visually-hidden">Certificate number</label>
+                <input type="text" name="q" id="id_q" value="{{ query }}"
+                       class="form-control" placeholder="e.g. CA-2026-PYDEV-00001"
+                       autocomplete="off">
+              </div>
+              <div class="col-3 d-grid">
+                <button type="submit" class="btn btn-accent">Verify</button>
+              </div>
+            </form>
+            <p class="small text-white-50 mt-2 mb-0">QR codes link here with a
+            <code>code</code> parameter - no typing required.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        {% if query or code %}
+          {% if found %}
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                  <div class="small text-white-50 text-uppercase">Result</div>
+                  {% if certificate.status == "VALID" %}
+                  <h2 class="h4 text-success mb-0">Valid certificate</h2>
+                  {% elif certificate.status == "REVOKED" %}
+                  <h2 class="h4 text-danger mb-0">Revoked certificate</h2>
+                  {% else %}
+                  <h2 class="h4 text-warning mb-0">{{ status_display }} certificate</h2>
+                  {% endif %}
+                </div>
+                <span class="badge {% if certificate.status == 'VALID' %}text-bg-success{% elif certificate.status == 'REVOKED' %}text-bg-danger{% else %}text-bg-secondary{% endif %} fs-6">
+                  {{ status_display }}
+                </span>
+              </div>
+              <ul class="list-unstyled mb-0">
+                <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Certificate number</span><span class="font-monospace">{{ certificate.certificate_number }}</span></li>
+                <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Student</span><span>{{ certificate.student_name_snapshot }}</span></li>
+                {% if show_program %}
+                <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Program</span><span>{{ certificate.program_name_snapshot }}</span></li>
+                {% endif %}
+                {% if show_campaign %}
+                <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Campaign</span><span>{{ certificate.campaign_name_snapshot }}</span></li>
+                {% endif %}
+                {% if show_batch %}
+                <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Batch</span><span>{{ certificate.batch_name_snapshot }}</span></li>
+                {% endif %}
+                {% if show_score and certificate.score_snapshot is not None %}
+                <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Score</span><span>{{ certificate.score_snapshot }}%</span></li>
+                {% endif %}
+                <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Issue date</span><span>{{ certificate.issue_date|date:"d M Y" }}</span></li>
+                <li class="d-flex justify-content-between py-1"><span class="text-white-50">Issued by</span><span>{{ issuer }}</span></li>
+              </ul>
+              {% if certificate.status == "REVOKED" %}
+              <div class="alert alert-danger mt-3 mb-0" role="alert">
+                <p class="mb-0 small">This certificate was revoked and is no longer valid.</p>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% else %}
+          <div class="alert alert-warning mb-0" role="status">
+            <h2 class="h6 alert-heading">Not found</h2>
+            <p class="mb-0 small">No certificate matches that number or code.
+            Check the certificate number and try again.</p>
+          </div>
+          {% endif %}
+        {% else %}
+        <div class="alert alert-secondary mb-0" role="status">
+          <p class="mb-0 small">Enter a certificate number above, or scan the QR
+          code printed on the certificate to verify it instantly.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

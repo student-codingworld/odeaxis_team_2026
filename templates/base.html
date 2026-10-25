@@ -1,0 +1,190 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CodeAxis - Learn, Build, Grow. Internship, project assessment, examination and certification platform.">
+  <title>{% block title %}CodeAxis{% endblock %} | CodeAxis</title>
+  {% include "components/branding/site_icons.html" %}
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {% include "components/loading/top_progress.html" %}
+
+  <nav class="navbar navbar-expand-lg navbar-dark app-navbar no-print" aria-label="Main navigation">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="{% url 'core:home' %}">
+        <img class="brand-logo" src="{% static 'images/branding/image.png' %}" alt="">
+        <span>CodeAxis</span>
+        <span class="brand-tagline d-none d-sm-inline">&middot; Learn &middot; Build &middot; Grow</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+              aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center">
+          <li class="nav-item"><a class="nav-link" href="{% url 'core:home' %}">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'core:programs' %}">Programs</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'campaigns:public_list' %}">Internships</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'ai_tools:landing' %}">AI Tools</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'core:how_it_works' %}">How it works</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'core:about' %}">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'core:contact' %}">Contact</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'certificates:verify' %}">Verify</a></li>
+          {% if user.is_authenticated %}
+          <li class="nav-item ms-lg-2">
+            <a class="btn btn-accent btn-sm px-3" href="{{ dashboard_url|default:'/' }}">My Dashboard</a>
+          </li>
+          {% else %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}">Sign in</a></li>
+          <li class="nav-item ms-lg-2">
+            <a class="btn btn-accent btn-sm px-3" href="{% url 'students:register' %}">Student Registration</a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="app-shell">
+    {% if show_app_shell %}
+    <aside class="app-sidebar no-print" id="appSidebar" aria-label="Sidebar">
+      <nav class="sidebar-nav" aria-label="Dashboard navigation">
+        {% for group, links in sidebar_groups %}
+        <div class="sidebar-group">
+          <p class="sidebar-group-title" id="sidebar-group-{{ forloop.counter }}">{{ group }}</p>
+          <ul class="sidebar-list" aria-labelledby="sidebar-group-{{ forloop.counter }}">
+            {% for label, url, icon in links %}
+            <li>
+              <a class="sidebar-link{% if request.path == url %} active{% endif %}" href="{{ url }}"
+                 {% if request.path == url %}aria-current="page"{% endif %}>
+                <i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span>
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </nav>
+    </aside>
+    <button type="button" class="sidebar-backdrop no-print" id="sidebarBackdrop"
+            tabindex="-1" hidden aria-label="Close dashboard navigation"></button>
+    {% endif %}
+
+    <div class="app-workspace">
+      {% if show_app_shell %}
+      <header class="app-topbar no-print">
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="sidebar-toggle" id="sidebarToggle"
+                  aria-controls="appSidebar" aria-expanded="false"
+                  aria-label="Open dashboard navigation">
+            <i class="bi bi-list" aria-hidden="true"></i>
+          </button>
+          {% if breadcrumbs %}
+          <nav class="app-breadcrumbs" aria-label="Breadcrumb">
+            <ol class="breadcrumb mb-0 flex-wrap">
+              {% for crumb in breadcrumbs %}
+              <li class="breadcrumb-item{% if forloop.last %} active{% endif %}">
+                {% if crumb.url %}<a href="{{ crumb.url }}">{{ crumb.label }}</a>{% else %}{{ crumb.label }}{% endif %}
+              </li>
+              {% endfor %}
+            </ol>
+          </nav>
+          {% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge text-bg-primary d-none d-sm-inline">{{ role_label }}</span>
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false"
+                    aria-label="Account menu for {{ request.user.get_full_name|default:request.user.username }}">
+              <i class="bi bi-person-circle" aria-hidden="true"></i>
+              <span class="d-none d-md-inline">{{ request.user.get_full_name|default:request.user.username }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><span class="dropdown-item-text small">{{ role_label }}</span></li>
+              <li><a class="dropdown-item" href="{% url 'accounts:change_password' %}">
+                <i class="bi bi-key me-1" aria-hidden="true"></i>Change password</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item">
+                    <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Logout
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </header>
+      {% endif %}
+
+      {% if messages %}
+      <div class="container mt-3" role="status" aria-live="polite">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <main id="main-content" class="flex-grow-1">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <footer class="app-footer mt-5 no-print">
+    <div class="container py-4">
+      <div class="row g-4">
+        <div class="col-md-4">
+          <h5 class="footer-brand d-flex align-items-center gap-2">
+            <img class="footer-brand-logo" src="{% static 'images/branding/image.png' %}" alt="">
+            <span>CodeAxis</span>
+          </h5>
+          <p class="mb-1 text-white-50">*Learn *Build *Grow</p>
+          <p class="mb-0 text-white-50 small">Internships, projects, examinations and certifications - one platform.</p>
+        </div>
+        <div class="col-md-4">
+          <h6 class="text-uppercase footer-heading">Explore</h6>
+          <ul class="list-unstyled small">
+            <li><a href="{% url 'core:programs' %}">Programs</a></li>
+            <li><a href="{% url 'campaigns:public_list' %}">Internship campaigns</a></li>
+            <li><a href="{% url 'core:how_it_works' %}">How it works</a></li>
+            <li><a href="{% url 'certificates:verify' %}">Certificate verification</a></li>
+          </ul>
+        </div>
+        <div class="col-md-4">
+          <h6 class="text-uppercase footer-heading">Company</h6>
+          <ul class="list-unstyled small mb-3">
+            <li><a href="{% url 'core:about' %}">About</a></li>
+            <li><a href="{% url 'core:contact' %}">Contact</a></li>
+          </ul>
+          <h6 class="text-uppercase footer-heading">Legal</h6>
+          <ul class="list-unstyled small">
+            <li><a href="{% url 'core:privacy' %}">Privacy policy</a></li>
+            <li><a href="{% url 'core:terms' %}">Terms and conditions</a></li>
+            <li><a href="{% url 'core:certificate_policy' %}">Certificate policy</a></li>
+            <li><a href="{% url 'core:refunds' %}">Refund policy</a></li>
+          </ul>
+        </div>
+      </div>
+      <hr class="border-secondary my-3">
+      <p class="small text-white-50 mb-0">&copy; CodeAxis. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% include "components/loading/button_spinner.html" %}
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

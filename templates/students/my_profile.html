@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}My profile{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">My profile</h1>
+        <p class="text-white-50 mb-0">
+          Status:
+          {% if profile.status == "ACTIVE" %}
+          <span class="badge text-bg-success">{{ profile.get_status_display }}</span>
+          {% elif profile.status == "PENDING" %}
+          <span class="badge text-bg-warning">{{ profile.get_status_display }}</span>
+          {% else %}
+          <span class="badge text-bg-danger">{{ profile.get_status_display }}</span>
+          {% endif %}
+          {% if profile.enrollment_number %}
+          &middot; Enrollment no.: <strong>{{ profile.enrollment_number }}</strong>
+          {% endif %}
+        </p>
+      </div>
+      <a href="{% url 'accounts:student_dashboard' %}" class="btn btn-outline-light btn-sm">&larr; Back to dashboard</a>
+    </div>
+
+    {% if profile.status == "PENDING" %}
+    <div class="alert alert-warning" role="status">
+      Your registration is pending administrator activation. You can complete
+      your profile now; enrollment opens after approval.
+    </div>
+    {% elif profile.status == "REJECT" or profile.status == "SUSPENDED" %}
+    <div class="alert alert-danger" role="alert">
+      Your registration is {{ profile.get_status_display|lower }}{% if profile.status_reason %}: {{ profile.status_reason }}{% endif %}
+    </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" novalidate class="col-lg-8">
+      {% csrf_token %}
+      {% if form.errors %}
+      <div class="alert alert-danger" role="alert">Please correct the errors below.</div>
+      {% endif %}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="{{ form.full_name.id_for_label }}" class="form-label small">Full name *</label>
+          <input type="text" name="{{ form.full_name.html_name }}" id="{{ form.full_name.id_for_label }}"
+                 class="form-control{% if form.full_name.errors %} is-invalid{% endif %}"
+                 value="{{ form.full_name.value|default:'' }}" required>
+          {% for e in form.full_name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label for="{{ form.phone_number.id_for_label }}" class="form-label small">Phone number</label>
+          <input type="text" name="{{ form.phone_number.html_name }}" id="{{ form.phone_number.id_for_label }}"
+                 class="form-control" value="{{ form.phone_number.value|default:'' }}">
+        </div>
+
+        {% if form.current_course_or_qualification %}
+        <div class="col-md-6">
+          <label for="{{ form.current_course_or_qualification.id_for_label }}" class="form-label small">Current course / qualification *</label>
+          <select name="{{ form.current_course_or_qualification.html_name }}"
+                  id="{{ form.current_course_or_qualification.id_for_label }}"
+                  class="form-select{% if form.current_course_or_qualification.errors %} is-invalid{% endif %}">
+            {% for value, label in form.current_course_or_qualification.field.choices %}
+            <option value="{{ value }}" {% if form.current_course_or_qualification.value == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          {% for e in form.current_course_or_qualification.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label for="{{ form.other_course_name.id_for_label }}" class="form-label small">Course name (if "Other")</label>
+          <input type="text" name="{{ form.other_course_name.html_name }}" id="{{ form.other_course_name.id_for_label }}"
+                 class="form-control{% if form.other_course_name.errors %} is-invalid{% endif %}"
+                 value="{{ form.other_course_name.value|default:'' }}">
+          {% for e in form.other_course_name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="col-md-6">
+          <label for="{{ form.college_name.id_for_label }}" class="form-label small">College name</label>
+          <input type="text" name="{{ form.college_name.html_name }}" id="{{ form.college_name.id_for_label }}"
+                 class="form-control" value="{{ form.college_name.value|default:'' }}">
+        </div>
+        <div class="col-md-6">
+          <label for="{{ form.branch.id_for_label }}" class="form-label small">Branch</label>
+          <select name="{{ form.branch.html_name }}" id="{{ form.branch.id_for_label }}" class="form-select">
+            <option value="">---------</option>
+            {% for obj in form.branch.field.queryset %}
+            <option value="{{ obj.pk }}" {% if form.branch.value == obj.pk %}selected{% endif %}>{{ obj.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label for="{{ form.academic_year.id_for_label }}" class="form-label small">Academic year</label>
+          <input type="text" name="{{ form.academic_year.html_name }}" id="{{ form.academic_year.id_for_label }}"
+                 class="form-control" value="{{ form.academic_year.value|default:'' }}" placeholder='e.g. "2025-26"'>
+        </div>
+        <div class="col-md-6">
+          <label for="{{ form.semester.id_for_label }}" class="form-label small">Semester</label>
+          <input type="text" name="{{ form.semester.html_name }}" id="{{ form.semester.id_for_label }}"
+                 class="form-control" value="{{ form.semester.value|default:'' }}">
+        </div>
+        <div class="col-12">
+          <label for="{{ form.college_address.id_for_label }}" class="form-label small">College address</label>
+          <textarea name="{{ form.college_address.html_name }}" id="{{ form.college_address.id_for_label }}"
+                    class="form-control" rows="2">{{ form.college_address.value|default:'' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label for="{{ form.profile_photo.id_for_label }}" class="form-label small">Profile photo (JPEG/PNG/WebP, max 2 MB)</label>
+          <input type="file" name="{{ form.profile_photo.html_name }}" id="{{ form.profile_photo.id_for_label }}"
+                 class="form-control{% if form.profile_photo.errors %} is-invalid{% endif %}" accept="image/jpeg,image/png,image/webp">
+          {% for e in form.profile_photo.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+      <button type="submit" class="btn btn-accent mt-4">Save profile</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Project categories{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h3 mb-0">Project categories</h1>
+      <div class="d-flex gap-2">
+        <a href="{% url 'projects:category_create' %}" class="btn btn-accent btn-sm">Add category</a>
+        <a href="{% url 'projects:list' %}" class="btn btn-outline-light btn-sm">&larr; Projects</a>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+          <thead>
+            <tr><th>Name</th><th>Slug</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for category in categories %}
+            <tr>
+              <td>{{ category.name }}</td>
+              <td class="font-monospace small">{{ category.slug }}</td>
+              <td>
+                {% if category.is_active %}
+                <span class="badge text-bg-success">Active</span>
+                {% else %}
+                <span class="badge text-bg-secondary">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a href="{% url 'projects:category_update' pk=category.pk %}" class="btn btn-sm btn-outline-light">Edit</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-white-50 py-4">No categories yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

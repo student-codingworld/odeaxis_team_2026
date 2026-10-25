@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Contact us{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <h1 class="h2 mb-3">Contact us</h1>
+    <p class="text-white-50" style="max-width: 44rem;">
+      Questions about programs, internships, payments or certificates? Send a
+      message and our team will reply to the email address you provide.
+    </p>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h5">Send a message</h2>
+            <form method="post" novalidate>
+              {% csrf_token %}
+              {% if form.non_field_errors %}
+              <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+              {% endif %}
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="{{ form.name.id_for_label }}" class="form-label small">
+                    Name <span class="text-accent" aria-hidden="true">*</span>
+                  </label>
+                  {{ form.name }}
+                  {% if form.name.errors %}<div class="text-danger small">{{ form.name.errors }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                  <label for="{{ form.email.id_for_label }}" class="form-label small">
+                    Email <span class="text-accent" aria-hidden="true">*</span>
+                  </label>
+                  {{ form.email }}
+                  {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors }}</div>{% endif %}
+                </div>
+                <div class="col-12">
+                  <label for="{{ form.subject.id_for_label }}" class="form-label small">
+                    Subject <span class="text-accent" aria-hidden="true">*</span>
+                  </label>
+                  {{ form.subject }}
+                  {% if form.subject.errors %}<div class="text-danger small">{{ form.subject.errors }}</div>{% endif %}
+                </div>
+                <div class="col-12">
+                  <label for="{{ form.message.id_for_label }}" class="form-label small">
+                    Message <span class="text-accent" aria-hidden="true">*</span>
+                  </label>
+                  {{ form.message }}
+                  {% if form.message.errors %}<div class="text-danger small">{{ form.message.errors }}</div>{% endif %}
+                </div>
+                <div class="col-12">
+                  <button type="submit" class="btn btn-accent px-4">
+                    <i class="bi bi-send me-1" aria-hidden="true"></i>Send message
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Good to know</h2>
+            <ul class="list-unstyled small mb-0">
+              <li class="mb-2">
+                <i class="bi bi-envelope-paper me-2 text-accent" aria-hidden="true"></i>
+                We reply by email to the address you give us - double-check it.
+              </li>
+              <li class="mb-2">
+                <i class="bi bi-patch-check me-2 text-accent" aria-hidden="true"></i>
+                For certificate checks, use the
+                <a href="{% url 'certificates:verify' %}" class="link-light">public verifier</a>
+                - instant, no request needed.
+              </li>
+              <li class="mb-0">
+                <i class="bi bi-person me-2 text-accent" aria-hidden="true"></i>
+                Already registered?
+                <a href="{% url 'accounts:login' %}" class="link-light">Sign in</a>
+                to track applications, projects and certificates.
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Policies</h2>
+            <p class="small text-white-50 mb-2">How we handle data, agreements and refunds:</p>
+            <div class="d-flex flex-column gap-1 small">
+              <a href="{% url 'core:privacy' %}" class="link-light">Privacy policy</a>
+              <a href="{% url 'core:terms' %}" class="link-light">Terms and conditions</a>
+              <a href="{% url 'core:certificate_policy' %}" class="link-light">Certificate policy</a>
+              <a href="{% url 'core:refunds' %}" class="link-light">Refund policy</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

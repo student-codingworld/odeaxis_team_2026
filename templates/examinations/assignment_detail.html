@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Exam assignment {{ assignment.pk }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <span class="font-monospace small text-white-50">{{ assignment.enrollment.enrollment_number }}</span>
+        <h1 class="h3 mb-1">{{ assignment.template.title }}</h1>
+        <p class="text-white-50 mb-0">
+          {{ assignment.get_selected_difficulty_display }}
+          &middot; {{ assignment.question_count }} questions
+          &middot; {{ assignment.template.time_limit_minutes }} min
+          &middot; pass {{ assignment.template.passing_percentage }}%
+        </p>
+      </div>
+      <a href="{% url 'examinations:assignment_list' %}" class="btn btn-outline-light btn-sm">&larr; All assignments</a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <h2 class="h6 text-uppercase text-primary mb-0">Assignment</h2>
+              {% if assignment.status == "COMPLETED" %}
+              <span class="badge text-bg-success">{{ assignment.get_status_display }}</span>
+              {% elif assignment.status == "IN_PROGRESS" %}
+              <span class="badge text-bg-info">{{ assignment.get_status_display }}</span>
+              {% elif assignment.status == "EXPIRED" or assignment.status == "CANCELLED" %}
+              <span class="badge text-bg-danger">{{ assignment.get_status_display }}</span>
+              {% else %}
+              <span class="badge text-bg-secondary">{{ assignment.get_status_display }}</span>
+              {% endif %}
+            </div>
+            <dl class="row small mb-0">
+              <dt class="col-sm-4 text-white-50">Student</dt>
+              <dd class="col-sm-8">
+                <a href="{% url 'students:admin_detail' pk=assignment.enrollment.student.pk %}">
+                  {{ assignment.enrollment.student.full_name }}
+                </a>
+                <span class="text-white-50">({{ assignment.enrollment.student.display_course }})</span>
+              </dd>
+              <dt class="col-sm-4 text-white-50">Program</dt>
+              <dd class="col-sm-8">{{ assignment.enrollment.batch.program.name }}</dd>
+              <dt class="col-sm-4 text-white-50">Question category</dt>
+              <dd class="col-sm-8">{{ assignment.template.question_category.name }}</dd>
+              <dt class="col-sm-4 text-white-50">Assigned by</dt>
+              <dd class="col-sm-8">{{ assignment.assigned_by.get_full_name|default:"-" }}</dd>
+              <dt class="col-sm-4 text-white-50">Assigned on</dt>
+              <dd class="col-sm-8">{{ assignment.assigned_at|date:"d M Y H:i" }}</dd>
+              <dt class="col-sm-4 text-white-50">Attempts used</dt>
+              <dd class="col-sm-8">{{ attempts|length }} / {{ assignment.template.maximum_attempts }} ({{ remaining }} remaining)</dd>
+            </dl>
+            {% if assignment.template.instructions %}
+            <hr>
+            <h3 class="h6">Instructions</h3>
+            <p class="small mb-0">{{ assignment.template.instructions|linebreaksbr }}</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Attempts</h2>
+            <div class="table-responsive">
+              <table class="table table-dark table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Started</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    <th>Score</th>
+                    <th>Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for attempt in attempts %}
+                  <tr>
+                    <td>{{ attempt.attempt_number }}</td>
+                    <td class="small text-white-50">{{ attempt.started_at|date:"d M Y H:i" }}</td>
+                    <td class="small text-white-50">{{ attempt.submitted_at|date:"d M Y H:i"|default:"-" }}</td>
+                    <td>
+                      {% if attempt.status == "GRADED" %}
+                      <span class="badge text-bg-success">{{ attempt.get_status_display }}</span>
+                      {% elif attempt.status == "EXPIRED" %}
+                      <span class="badge text-bg-danger">{{ attempt.get_status_display }}</span>
+                      {% else %}
+                      <span class="badge text-bg-info">{{ attempt.get_status_display }}</span>
+                      {% endif %}
+                    </td>
+                    <td class="small">{{ attempt.marks_obtained }}/{{ attempt.total_marks }} ({{ attempt.percentage }}%)</td>
+                    <td>
+                      {% if attempt.status == "GRADED" or attempt.status == "EXPIRED" %}
+                      {% if attempt.passed %}<span class="badge text-bg-success">Passed</span>{% else %}<span class="badge text-bg-danger">Not passed</span>{% endif %}
+                      {% else %}
+                      <span class="small text-white-50">-</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="6" class="text-center text-white-50 py-3">No attempts yet.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Question snapshot</h2>
+            <p class="small text-white-50 mb-0">
+              {{ assignment.question_count }} question IDs were fixed when this assignment was created.
+              Attempts always use this saved set - refreshing or retrying never changes it.
+            </p>
+            <p class="small mb-0 mt-2 font-monospace">{{ assignment.question_snapshot }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

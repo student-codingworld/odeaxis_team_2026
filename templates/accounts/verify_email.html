@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Verify team email{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="card auth-card shadow border-0">
+        <div class="card-body p-4">
+          <h1 class="h4 mb-2 text-dark fw-bold">Verify your team email</h1>
+          <p class="text-white-50">
+            Enter the six-digit code sent to your team account email. Codes
+            expire after 10 minutes and can only be used once.
+          </p>
+
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="verify">
+            {% if verification_form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+              {{ verification_form.non_field_errors }}
+            </div>
+            {% endif %}
+            <div class="mb-3">
+              <label for="{{ verification_form.email.id_for_label }}" class="form-label text-dark fw-semibold">Email</label>
+              {{ verification_form.email }}
+              {% for error in verification_form.email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+              <label for="{{ verification_form.code.id_for_label }}" class="form-label text-dark fw-semibold">Verification code</label>
+              {{ verification_form.code }}
+              {% for error in verification_form.code.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <button type="submit" class="btn btn-accent w-100">Verify email</button>
+          </form>
+
+          <hr>
+          <h2 class="h6 text-dark">Need a new code?</h2>
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="resend">
+            <label for="{{ resend_form.email.id_for_label }}" class="form-label text-dark">Email</label>
+            {{ resend_form.email }}
+            {% for error in resend_form.email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            <button type="submit" class="btn btn-outline-primary mt-2">Resend verification code</button>
+          </form>
+          <div class="mt-3 small"><a href="{% url 'accounts:login' %}">Back to sign in</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

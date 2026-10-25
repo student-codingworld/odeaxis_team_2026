@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}{{ campaign.name }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ campaign.name }}</h1>
+        <p class="text-white-50 mb-0">
+          {{ campaign.campaign_code }} &middot; {{ campaign.get_campaign_type_display }} &middot;
+          <span class="badge text-bg-{% if campaign.status == "REGISTRATION_OPEN" %}success{% elif campaign.status == "DRAFT" %}secondary{% elif campaign.status == "CANCELLED" or campaign.status == "REGISTRATION_CLOSED" %}danger{% else %}info{% endif %}">{{ campaign.get_status_display }}</span>
+          {% if campaign.registration_paused %}<span class="badge text-bg-warning">Registration paused</span>{% endif %}
+          {% if campaign.is_published %}<span class="badge text-bg-success">Published</span>{% else %}<span class="badge text-bg-secondary">Unpublished</span>{% endif %}
+        </p>
+      </div>
+      <a href="{% url 'campaigns:manager_list' %}" class="btn btn-outline-light btn-sm">&larr; All campaigns</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Details</h2>
+            <p class="small mb-2">{{ campaign.short_description }}</p>
+            <dl class="row mb-0 small">
+              <dt class="col-sm-4 text-white-50">Display</dt>
+              <dd class="col-sm-8">{{ campaign.display_start|date:"d M Y, H:i" }} &rarr; {{ campaign.display_end|date:"d M Y, H:i" }}</dd>
+              <dt class="col-sm-4 text-white-50">Registration</dt>
+              <dd class="col-sm-8">{{ campaign.registration_start|date:"d M Y, H:i" }} &rarr; {{ campaign.registration_end|date:"d M Y, H:i" }}</dd>
+              <dt class="col-sm-4 text-white-50">Featured</dt>
+              <dd class="col-sm-8">{{ campaign.is_featured|yesno:"Yes,No" }}</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h2 class="h6 text-uppercase text-primary mb-0">Batches ({{ batch_rows|length }})</h2>
+              <a href="{% url 'campaigns:batch_create' pk=campaign.pk %}" class="btn btn-sm btn-accent">Add batch</a>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                  <tr><th>Batch</th><th>Program</th><th>Dates</th><th>Capacity</th><th>Price</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {% for row in batch_rows %}
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ row.batch.name }}</div>
+                      <div class="small text-white-50">{{ row.batch.batch_code }} &middot; {{ row.batch.get_status_display }}</div>
+                    </td>
+                    <td>{{ row.batch.program.name }}</td>
+                    <td class="small text-white-50">{{ row.batch.start_date|date:"d M Y" }} &rarr; {{ row.batch.end_date|date:"d M Y" }}</td>
+                    <td class="small">
+                      {{ row.remaining }}/{{ row.batch.maximum_students }} free
+                      {% if row.remaining == 0 %}<span class="badge text-bg-danger">Full</span>{% endif %}
+                    </td>
+                    <td class="small">
+                      {% if row.price %}
+                        {% if row.price.is_free %}<span class="badge text-bg-success">Free</span>{% else %}{{ row.price.base_price }} {{ row.price.currency }}{% endif %}
+                      {% else %}
+                        <span class="text-warning">Not set</span>
+                      {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                      <a href="{% url 'campaigns:batch_update' pk=row.batch.pk %}" class="btn btn-sm btn-outline-light">Edit</a>
+                      <a href="{% url 'pricing:batch_price' pk=row.batch.pk %}" class="btn btn-sm btn-outline-accent">Price</a>
+                    </td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="6" class="text-center text-white-50 py-3">No batches yet.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Publication</h2>
+            {% if campaign.is_published %}
+            <form method="post" action="{% url 'campaigns:unpublish' pk=campaign.pk %}" class="mb-2">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-warning w-100" onclick="return confirm('Unpublish this campaign? It will disappear from the public site.');">Unpublish</button>
+            </form>
+            {% else %}
+            <form method="post" action="{% url 'campaigns:publish' pk=campaign.pk %}" class="mb-2">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-success w-100" onclick="return confirm('Publish this campaign?');">Publish</button>
+            </form>
+            {% endif %}
+
+            {% if campaign.is_published %}
+              {% if campaign.registration_paused %}
+              <form method="post" action="{% url 'campaigns:resume_registration' pk=campaign.pk %}" class="mb-2">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-success w-100" onclick="return confirm('Resume registration?');">Resume registration</button>
+              </form>
+              {% else %}
+              <form method="post" action="{% url 'campaigns:pause_registration' pk=campaign.pk %}" class="mb-2">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-warning w-100" onclick="return confirm('Pause registration? Existing applicants are unaffected.');">Pause registration</button>
+              </form>
+              {% endif %}
+            {% endif %}
+
+            <a href="{% url 'campaigns:manager_update' pk=campaign.pk %}" class="btn btn-outline-light w-100 mb-2">Edit campaign</a>
+            <a href="{% url 'campaigns:public_detail' slug=campaign.slug %}?preview=1" class="btn btn-outline-accent w-100 mb-2">Preview public page</a>
+            <form method="post" action="{% url 'campaigns:duplicate' pk=campaign.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-light w-100" onclick="return confirm('Duplicate this campaign (including batches and prices) as a new draft?');">Duplicate campaign</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body small">
+            <h2 class="h6 text-uppercase text-primary">Offers</h2>
+            <p class="text-white-50 mb-3">Early-bird, promotional and coupon offers are managed centrally.</p>
+            <a href="{% url 'pricing:offer_list' %}" class="btn btn-sm btn-outline-light">Manage offers</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

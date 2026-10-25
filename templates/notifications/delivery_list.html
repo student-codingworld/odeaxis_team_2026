@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Email deliveries | CodeAxis{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="h3 mb-4">Email delivery panel</h1>
+
+  <form method="get" class="row g-2 mb-4">
+    <div class="col-md-4">
+      <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search recipient, subject or event">
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select">
+        <option value="">All statuses</option>
+        {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="event" class="form-select">
+        <option value="">All events</option>
+        {% for ev in events %}
+        <option value="{{ ev }}" {% if event == ev %}selected{% endif %}>{{ ev }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary w-100">Filter</button>
+    </div>
+  </form>
+
+  {% if page_obj.object_list %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Recipient</th>
+          <th>Subject</th>
+          <th>Status</th>
+          <th>Attempts</th>
+          <th>Sent at</th>
+          <th>Attachments</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in page_obj %}
+        <tr>
+          <td><span class="badge bg-secondary">{{ log.event }}</span></td>
+          <td>{{ log.recipient }}</td>
+          <td>{{ log.subject|truncatechars:40 }}</td>
+          <td>
+            {% if log.status == "SENT" %}
+            <span class="badge bg-success">Sent</span>
+            {% elif log.status == "FAILED" %}
+            <span class="badge bg-danger" title="{{ log.last_error }}">Failed</span>
+            {% elif log.status == "RETRYING" %}
+            <span class="badge bg-warning text-dark">Retrying</span>
+            {% else %}
+            <span class="badge bg-secondary">Pending</span>
+            {% endif %}
+          </td>
+          <td>{{ log.attempts }}</td>
+          <td>{% if log.sent_at %}{{ log.sent_at|date:"d M Y, H:i" }}{% else %}—{% endif %}</td>
+          <td>{{ log.attachment_names|default:"—" }}</td>
+          <td>
+            {% if log.status != "SENT" or log.attempts > 0 %}
+            <form method="post" action="{% url 'notifications:delivery_retry' log.pk %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-primary">Retry</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% if log.last_error %}
+        <tr>
+          <td colspan="8" class="text-danger small">{{ log.last_error }}</td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+  <nav>
+    <ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&status={{ status }}&event={{ event }}">Previous</a></li>
+      {% endif %}
+      <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+      {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&status={{ status }}&event={{ event }}">Next</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="alert alert-info">No email deliveries found.</div>
+  {% endif %}
+</div>
+{% endblock %}

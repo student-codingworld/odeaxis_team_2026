@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Ambassador Program{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <h1 class="h2 mb-2">CodeAxis Ambassador Program</h1>
+        <p class="text-white-50 mb-4">
+          Refer students to CodeAxis, track their progress in real time and earn rewards
+          as they complete their internships. {% if not program_active %}
+          <strong class="text-warning">Note: new applications are currently paused.</strong>
+          {% endif %}
+        </p>
+
+        <div class="row g-4 mb-5 contrast-cards">
+          <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h2 class="h5 text-primary mb-3">Student Ambassador</h2>
+                <p class="small text-white-50">For applicants without a qualifying CodeAxis certificate.</p>
+                <table class="table table-sm mb-3">
+                  <thead><tr><th>Successful referrals</th><th>Reward</th></tr></thead>
+                  <tbody>
+                    <tr><td>1–5</td><td>₹500 one-time milestone bonus at 5</td></tr>
+                    <tr><td>6–20</td><td>₹30 per referral</td></tr>
+                    <tr><td>21+</td><td>₹50 per referral</td></tr>
+                  </tbody>
+                </table>
+                <p class="small mb-0"><i class="bi bi-award me-1"></i>Ambassador Certificate eligible at 6 successful referrals.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h2 class="h5 text-primary mb-3">Other Ambassador</h2>
+                <p class="small text-white-50">For applicants with a verified qualifying CodeAxis certificate.</p>
+                <table class="table table-sm mb-3">
+                  <thead><tr><th>Successful referrals</th><th>Reward</th></tr></thead>
+                  <tbody>
+                    <tr><td>1–20</td><td>₹50 per referral</td></tr>
+                    <tr><td>21+</td><td>₹80 per referral</td></tr>
+                  </tbody>
+                </table>
+                <p class="small mb-0"><i class="bi bi-patch-check me-1"></i>Category assigned after server-side certificate verification.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4 mb-5">
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h3 class="h6 text-warning"><i class="bi bi-graph-up me-1"></i>How rewards work</h3>
+                <p class="small text-white-50 mb-0">
+                  A successful referral is a referred student who completes the required project and
+                  examination milestones with a valid enrollment and manually verified payment.
+                  Rewards are credited at payment verification once all milestones are complete —
+                  never for registration or proof upload alone.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h3 class="h6 text-warning"><i class="bi bi-wallet2 me-1"></i>Withdrawals</h3>
+                <p class="small text-white-50 mb-0">
+                  Minimum withdrawal claim: <strong>₹{{ reward_summary.minimum_withdrawal }}</strong>.
+                  Email <strong>coderzone7565@gmail.com</strong> with your requested amount.
+                  Payouts are processed manually by the CodeAxis team. Sending an email does not
+                  guarantee approval or payment.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h3 class="h6 text-warning"><i class="bi bi-shield-lock me-1"></i>Terms &amp; privacy</h3>
+                <p class="small text-white-50 mb-0">
+                  Accounts may be suspended or deactivated for abuse. Referral attribution is permanent.
+                  Reward corrections are recorded as separate audited ledger transactions.
+                  Program start/stop is controlled by the CodeAxis team; earned credits are never confiscated.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {% if program_active %}
+        <div class="text-center">
+          <a href="{% url 'ambassadors:register' %}" class="btn btn-accent btn-lg me-2">Register as Ambassador</a>
+          <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-lg">Sign in to dashboard</a>
+        </div>
+        {% else %}
+        <div class="alert alert-warning" role="status">
+          The Ambassador Program is currently paused. Information remains available, but new
+          applications and referral attribution are temporarily disabled.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

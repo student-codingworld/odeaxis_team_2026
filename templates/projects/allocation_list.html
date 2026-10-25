@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Project allocations{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Project allocations</h1>
+        <p class="text-white-50 mb-0">{{ page_obj.paginator.count|default:"" }} allocation{{ page_obj.paginator.count|pluralize:"s" }}</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'projects:allocation_create' %}" class="btn btn-accent btn-sm">Allocate a project</a>
+        <a href="{% url 'accounts:admin_dashboard' %}" class="btn btn-outline-light btn-sm">&larr; Dashboard</a>
+      </div>
+    </div>
+
+    <form method="get" class="row g-2 mb-4">
+      <div class="col-md-4">
+        <input type="search" name="q" value="{{ current_filters.q }}" class="form-control"
+               placeholder="Search student, enrollment no. or project code">
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if current_filters.status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="difficulty" class="form-select">
+          <option value="">All difficulties</option>
+          {% for value, label in difficulty_choices %}
+          <option value="{{ value }}" {% if current_filters.difficulty == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-accent">Filter</button>
+      </div>
+    </form>
+
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Project</th>
+              <th>Difficulty</th>
+              <th>Due</th>
+              <th>Status</th>
+              <th>Allocated by</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for allocation in allocations %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ allocation.enrollment.student.full_name }}</div>
+                <div class="small text-white-50 font-monospace">{{ allocation.enrollment.enrollment_number }}</div>
+              </td>
+              <td>
+                <div>{{ allocation.project_template.title }}</div>
+                <div class="small text-white-50 font-monospace">{{ allocation.project_template.project_code }}</div>
+              </td>
+              <td><span class="badge text-bg-secondary">{{ allocation.get_selected_difficulty_display }}</span></td>
+              <td class="small {% if allocation.due_date < now %}text-danger{% else %}text-white-50{% endif %}">
+                {{ allocation.due_date|date:"d M Y H:i" }}
+              </td>
+              <td>
+                {% if allocation.status == "APPROVED" %}
+                <span class="badge text-bg-success">{{ allocation.get_status_display }}</span>
+                {% elif allocation.status == "REJECTED" %}
+                <span class="badge text-bg-danger">{{ allocation.get_status_display }}</span>
+                {% elif allocation.status == "SUBMITTED" or allocation.status == "UNDER_REVIEW" %}
+                <span class="badge text-bg-info">{{ allocation.get_status_display }}</span>
+                {% elif allocation.status == "REVISION_REQUESTED" %}
+                <span class="badge text-bg-warning">{{ allocation.get_status_display }}</span>
+                {% else %}
+                <span class="badge text-bg-secondary">{{ allocation.get_status_display }}</span>
+                {% endif %}
+              </td>
+              <td class="small text-white-50">{{ allocation.allocated_by.get_full_name|default:"-" }}</td>
+              <td class="text-end">
+                <a href="{% url 'projects:allocation_detail' pk=allocation.pk %}" class="btn btn-sm btn-outline-light">Open</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-white-50 py-4">No allocations found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if is_paginated %}
+    <nav class="mt-3" aria-label="Pagination">
+      <ul class="pagination pagination-sm justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ current_filters.q }}&status={{ current_filters.status }}&difficulty={{ current_filters.difficulty }}">&laquo;</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ current_filters.q }}&status={{ current_filters.status }}&difficulty={{ current_filters.difficulty }}">&raquo;</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

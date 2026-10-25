@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}{% if project %}Edit {{ project.project_code }}{% else %}Add project template{% endif %}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h1 class="h3 mb-0">{% if project %}Edit: {{ project.title }}{% else %}Add project template{% endif %}</h1>
+      <a href="{% url 'projects:list' %}" class="btn btn-outline-light btn-sm">&larr; Back</a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" novalidate class="col-lg-9">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}
+      </div>
+      {% elif form.errors %}
+      <div class="alert alert-danger" role="alert">Please correct the errors below.</div>
+      {% endif %}
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h6 text-uppercase text-primary">Basics</h2>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label small">Title *</label>
+              {{ form.title }}
+              {% for e in form.title.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Project code *</label>
+              {{ form.project_code }}
+              {% for e in form.project_code.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Program *</label>
+              {{ form.program }}
+              {% for e in form.program.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Branch *</label>
+              {{ form.branch }}
+              {% for e in form.branch.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Category *</label>
+              {{ form.category }}
+              {% for e in form.category.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h6 text-uppercase text-primary">Applicability &amp; difficulty</h2>
+          <p class="small text-white-50">
+            Qualification mapping: Diploma &rarr; Easy, BCA &rarr; Medium, B.Tech &rarr; Hard, Other &rarr; Medium.
+            The mapping is only suggested for a single qualification - multiple qualifications require an explicit difficulty.
+          </p>
+          <div class="mb-2">
+            <span class="form-label small">Applicable qualifications *</span>
+            {% for value, label in form.applicable_qualifications.field.choices %}
+            <div class="form-check">
+              <input type="checkbox" name="applicable_qualifications" value="{{ value }}"
+                     id="id_qual_{{ forloop.counter0 }}" class="form-check-input"
+                     {% if value in form.applicable_qualifications.value %}checked{% endif %}>
+              <label for="id_qual_{{ forloop.counter0 }}" class="form-check-label small">{{ label }}</label>
+            </div>
+            {% endfor %}
+            <div class="form-check mt-1">
+              {{ form.all_qualifications }}
+              <label for="{{ form.all_qualifications.id_for_label }}" class="form-check-label small">{{ form.all_qualifications.label }}</label>
+            </div>
+            {% for e in form.applicable_qualifications.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small">Difficulty</label>
+            {{ form.difficulty }}
+            <div class="form-text">{{ form.difficulty.help_text }}</div>
+            {% for e in form.difficulty.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h6 text-uppercase text-primary">Content</h2>
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label small">Description *</label>
+              {{ form.description }}
+              {% for e in form.description.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small">Objectives</label>
+              {{ form.objectives }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small">Requirements</label>
+              {{ form.requirements }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small">Expected output</label>
+              {{ form.expected_output }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small">Submission instructions</label>
+              {{ form.submission_instructions }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Duration (days)</label>
+              {{ form.suggested_duration_days }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Allowed file types</label>
+              {{ form.allowed_file_types }}
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Max file size (MB)</label>
+              {{ form.maximum_file_size }}
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Maximum marks</label>
+              {{ form.maximum_marks }}
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Passing marks</label>
+              {{ form.passing_marks }}
+              {% for e in form.passing_marks.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small">Supporting file</label>
+              {{ form.supporting_file }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-accent btn-lg">Save project template</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

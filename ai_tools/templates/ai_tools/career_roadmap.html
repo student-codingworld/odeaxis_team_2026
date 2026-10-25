@@ -1,0 +1,175 @@
+{% extends "ai_tools/tool_base.html" %}
+
+{% block tool_body %}
+<div class="row g-4 mt-2">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Generate your roadmap</h2>
+        <p class="small text-muted">
+          Choose a target role, your current level and how many minutes per
+          day you can study. Guests can preview a roadmap for free; create
+          an account to save yours and track progress.
+        </p>
+
+        {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.target_role.id_for_label }}">
+                {{ form.target_role.label }}
+              </label>
+              {{ form.target_role }}
+              {% for err in form.target_role.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.level.id_for_label }}">
+                {{ form.level.label }}
+              </label>
+              {{ form.level }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.minutes_per_day.id_for_label }}">
+                {{ form.minutes_per_day.label }}
+              </label>
+              {{ form.minutes_per_day }}
+              {% if form.minutes_per_day.help_text %}
+              <div class="form-text">{{ form.minutes_per_day.help_text }}</div>
+              {% endif %}
+              {% for err in form.minutes_per_day.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.target_completion_weeks.id_for_label }}">
+                {{ form.target_completion_weeks.label }}
+              </label>
+              {{ form.target_completion_weeks }}
+              {% for err in form.target_completion_weeks.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="{{ form.current_skills.id_for_label }}">
+                {{ form.current_skills.label }}
+              </label>
+              {{ form.current_skills }}
+              {% for err in form.current_skills.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          <button type="submit" class="btn btn-accent">
+            <i class="bi bi-signpost-split" aria-hidden="true"></i> Generate roadmap
+          </button>
+        </form>
+      </div>
+    </div>
+
+    {% if roadmap %}
+    <div class="card shadow-sm mt-4" id="roadmap-result">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+          <h2 class="h5 mb-0">{{ roadmap.role_label }} roadmap</h2>
+          <span class="badge text-bg-primary fs-6">
+            ~{{ roadmap.total_weeks }} weeks &middot; ~{{ roadmap.total_hours }} hours
+          </span>
+        </div>
+        <p class="small text-muted mb-2">{{ roadmap.pace_note }}</p>
+
+        {% if roadmap.skipped_foundations %}
+        <p class="small mb-2">
+          Foundations skipped for your level:
+          {% for title in roadmap.skipped_foundations %}
+          <span class="badge text-bg-secondary">{{ title }}</span>
+          {% endfor %}
+        </p>
+        {% endif %}
+
+        <ol class="list-group list-group-numbered">
+          {% for stage in roadmap.stages %}
+          <li class="list-group-item">
+            <div class="d-flex w-100 justify-content-between flex-wrap gap-2">
+              <h3 class="h6 mb-1">{{ stage.title }}</h3>
+              <span class="badge text-bg-secondary">
+                ~{{ stage.estimated_weeks }} wks &middot; ~{{ stage.estimated_hours }} hrs
+              </span>
+            </div>
+            <p class="small mb-1"><strong>What to learn:</strong> {{ stage.learn }}</p>
+            <p class="small mb-1"><strong>Why it matters:</strong> {{ stage.why }}</p>
+            <p class="small mb-1"><strong>Practice:</strong></p>
+            <ul class="small mb-1">
+              {% for task in stage.practice %}
+              <li>{{ task }}{% if not forloop.last %}.{% endif %}</li>
+              {% endfor %}
+            </ul>
+            <p class="small mb-1"><strong>Suggested project:</strong> {{ stage.project }}</p>
+            <p class="small mb-1"><strong>Done when:</strong> {{ stage.criteria }}</p>
+            {% if stage.certification %}
+            <p class="small mb-0"><strong>Optional certification:</strong> {{ stage.certification }}</p>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+
+        <div class="mt-3">
+          {% if user.is_authenticated %}
+          <form method="post" action="{% url 'ai_tools:save_roadmap' %}">
+            {% csrf_token %}
+            <input type="hidden" name="target_role" value="{{ roadmap.role_key }}">
+            <input type="hidden" name="level" value="{{ roadmap.level }}">
+            <input type="hidden" name="minutes_per_day" value="{{ roadmap.minutes_per_day }}">
+            {% if roadmap.target_completion_weeks %}
+            <input type="hidden" name="target_completion_weeks" value="{{ roadmap.target_completion_weeks }}">
+            {% endif %}
+            {% if roadmap.current_skills %}
+            <input type="hidden" name="current_skills" value="{{ roadmap.current_skills|join:', ' }}">
+            {% endif %}
+            <input type="hidden" name="roadmap_payload" value="{{ roadmap_payload_json }}">
+            <button type="submit" class="btn btn-accent btn-sm">
+              <i class="bi bi-bookmark-check" aria-hidden="true"></i> Save roadmap
+            </button>
+          </form>
+          <a class="btn btn-outline-light btn-sm mt-2" href="{% url 'ai_tools:roadmap_list' %}">
+            My saved roadmaps
+          </a>
+          {% else %}
+          <p class="small text-muted mb-2">
+            Create a free CodeAxis account to save this roadmap and track
+            your progress.
+          </p>
+          <a class="btn btn-accent btn-sm" href="{% url 'students:register' %}">
+            Create free account
+          </a>
+          <a class="btn btn-outline-light btn-sm" href="{% url 'accounts:login' %}">
+            Sign in
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">What you get</h2>
+        <ul class="small mb-0">
+          <li>Stage-by-stage learning path for your role</li>
+          <li>Practice tasks and a project per stage</li>
+          <li>Clear completion criteria</li>
+          <li>Time estimates from your daily study budget</li>
+          <li>Optional save and progress tracking for members</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

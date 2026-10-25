@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}My saved roadmaps{% endblock %}
+
+{% block extra_head %}
+<meta name="description" content="{{ meta_description }}">
+{% endblock %}
+
+{% block content %}
+<section class="py-5 contrast-cards">
+  <div class="container">
+    <h1 class="h2 mb-3">My saved roadmaps</h1>
+    <p class="text-white-50" style="max-width: 48rem;">
+      Only you can see these roadmaps. Generate a new one from the
+      <a href="{% url 'ai_tools:career_roadmap' %}">Career Roadmap Generator</a>.
+    </p>
+
+    {% if roadmaps %}
+    <div class="list-group">
+      {% for roadmap in roadmaps %}
+      <a href="{% url 'ai_tools:roadmap_detail' roadmap.pk %}"
+         class="list-group-item list-group-item-action">
+        <div class="d-flex w-100 justify-content-between">
+          <h2 class="h6 mb-1">{{ roadmap.role_label }} ({{ roadmap.level }})</h2>
+          <small class="text-muted">{{ roadmap.updated_at|date }} &middot; {{ roadmap.progress_percent }}%</small>
+        </div>
+        <p class="small mb-0">
+          ~{{ roadmap.total_weeks }} weeks &middot; {{ roadmap.minutes_per_day }} min/day
+        </p>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="status">
+      You have not saved any roadmaps yet.
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
