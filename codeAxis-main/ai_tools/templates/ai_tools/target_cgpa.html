@@ -1,0 +1,73 @@
+{% extends "ai_tools/cgpa_base.html" %}
+
+{% block calculator_body %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.current_cgpa.id_for_label }}">{{ form.current_cgpa.label }}</label>
+              {{ form.current_cgpa }}
+              {% for err in form.current_cgpa.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.credits_completed.id_for_label }}">{{ form.credits_completed.label }}</label>
+              {{ form.credits_completed }}
+              {% for err in form.credits_completed.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.target_cgpa_value.id_for_label }}">{{ form.target_cgpa_value.label }}</label>
+              {{ form.target_cgpa_value }}
+              {% for err in form.target_cgpa_value.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.credits_remaining.id_for_label }}">{{ form.credits_remaining.label }}</label>
+              {{ form.credits_remaining }}
+              {% for err in form.credits_remaining.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+          </div>
+          <button type="submit" class="btn btn-accent">Plan target</button>
+        </form>
+
+        {% if result %}
+        <div class="alert alert-success mt-4" role="status">
+          <h2 class="h6">Average needed in remaining credits</h2>
+          <p class="mb-1 fs-4">{{ result.value_rounded }}</p>
+          <p class="small mb-1"><strong>Formula:</strong> {{ result.formula }}</p>
+          <p class="small mb-1"><strong>Assessment:</strong> {{ result.extra.note }}</p>
+          <p class="small mb-0">{{ result.explanation }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">How this works</h2>
+        <p class="small text-muted mb-0">
+          The planner solves for the grade-point average you must earn
+          across remaining credits, assuming a 10-point scale. If the
+          required average is above 10, the target is not reachable with
+          the credits you have left - we will say so explicitly.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Price for {{ batch.name }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h1 class="h3 mb-0">Price &mdash; {{ batch.name }}</h1>
+        <p class="text-white-50 small mb-0">{{ batch.campaign.name }} &middot; {{ batch.batch_code }}</p>
+      </div>
+      <a href="{% url 'campaigns:manager_detail' pk=batch.campaign_id %}" class="btn btn-outline-light btn-sm">&larr; Back to campaign</a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.errors %}
+          <div class="alert alert-danger" role="alert">Please correct the errors below.</div>
+          {% endif %}
+          <div class="card border-0 shadow-sm">
+            <div class="card-body row g-3">
+              <div class="col-md-4">
+                <label for="{{ form.currency.id_for_label }}" class="form-label small">Currency *</label>
+                <input type="text" name="{{ form.currency.html_name }}" id="{{ form.currency.id_for_label }}"
+                       class="form-control{% if form.currency.errors %} is-invalid{% endif %}" value="{{ form.currency.value|default:'INR' }}" maxlength="10" required>
+                {% for e in form.currency.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-md-4">
+                <label for="{{ form.original_price.id_for_label }}" class="form-label small">Original price *</label>
+                <input type="number" step="0.01" min="0" name="{{ form.original_price.html_name }}" id="{{ form.original_price.id_for_label }}"
+                       class="form-control{% if form.original_price.errors %} is-invalid{% endif %}" value="{{ form.original_price.value|default:'' }}" required>
+                {% for e in form.original_price.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-md-4">
+                <label for="{{ form.base_price.id_for_label }}" class="form-label small">Base price *</label>
+                <input type="number" step="0.01" min="0" name="{{ form.base_price.html_name }}" id="{{ form.base_price.id_for_label }}"
+                       class="form-control{% if form.base_price.errors %} is-invalid{% endif %}" value="{{ form.base_price.value|default:'' }}" required>
+                {% for e in form.base_price.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-12">
+                <div class="form-check">
+                  <input type="checkbox" name="{{ form.is_free.html_name }}" id="{{ form.is_free.id_for_label }}"
+                         class="form-check-input" {% if form.is_free.value %}checked{% endif %}>
+                  <label for="{{ form.is_free.id_for_label }}" class="form-check-label small">Free batch (prices must be zero)</label>
+                </div>
+                {% for e in form.is_free.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-accent">Save price</button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body small">
+            <h2 class="h6 text-uppercase text-primary">Price history</h2>
+            {% if current_price %}
+            <p class="mb-1"><strong>Current:</strong> {{ current_price.base_price }} {{ current_price.currency }}
+              (original {{ current_price.original_price }}{% if current_price.is_free %}, free{% endif %})</p>
+            <p class="text-white-50 mb-0">In force since {{ current_price.created_at|date:"d M Y, H:i" }}. Saving a new price closes this version and keeps it on record for historical calculations.</p>
+            {% else %}
+            <p class="text-white-50 mb-0">No price configured yet. Until a price is set, this batch shows "price to be announced".</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

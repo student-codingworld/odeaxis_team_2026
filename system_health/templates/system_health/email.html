@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Email Health{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="mb-3">
+      <h1 class="h3 mb-1">Email System</h1>
+      <p class="text-white-50 small mb-0">
+        Existing Django email backend and <code>EmailDeliveryLog</code> delivery records.
+        Credentials are never displayed.
+      </p>
+    </div>
+    {% include "system_health/partials/nav.html" %}
+    {% include "system_health/partials/refresh_bar.html" %}
+    {% include "system_health/partials/latest_card.html" %}
+
+    <div class="row g-3 mb-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-transparent border-0 pt-3 px-3">
+            <h2 class="h6 text-uppercase text-accent section-title mb-0">Configuration &amp; metrics</h2>
+          </div>
+          <div class="card-body pt-2">
+            <div class="row g-3">
+              {% for label, value in metric_rows %}
+              <div class="col-md-6">
+                <div class="small text-white-50">{{ label }}</div>
+                <div class="fw-semibold">{{ value }}</div>
+              </div>
+              {% empty %}
+              <div class="col-12 small text-white-50">No metrics stored yet.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-transparent border-0 pt-3 px-3">
+            <h2 class="h6 text-uppercase text-accent section-title mb-0">Send test email</h2>
+          </div>
+          <div class="card-body pt-2">
+            <p class="small text-white-50">
+              Sends one test message to your administrator account using the configured
+              backend. Rate limited to one message every few minutes and fully audited.
+            </p>
+            <form method="post" action="{% url 'system_health:run_diagnostic' 'send_test_email' %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="btn btn-sm btn-accent">
+                <i class="bi bi-send" aria-hidden="true"></i> Send test email
+              </button>
+            </form>
+            {% if last_test_email %}
+            <p class="small text-white-50 mt-3 mb-0">
+              Last attempt: {{ last_test_email.started_at|date:"d M Y, H:i:s" }}
+              &middot; {{ last_test_email.get_status_display }}
+            </p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Recent delivery failures</h2>
+      </div>
+      <div class="card-body pt-2">
+        <div class="table-responsive">
+          <table class="table table-dark table-sm table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">When</th>
+                <th scope="col">Event</th>
+                <th scope="col">Subject</th>
+                <th scope="col">Error</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if result and result.metrics.failure_history %}
+                {% for row in result.metrics.failure_history %}
+                <tr>
+                  <td class="small text-nowrap">{{ row.at }}</td>
+                  <td class="small">{{ row.event }}</td>
+                  <td class="small">{{ row.subject }}</td>
+                  <td class="small text-danger">{{ row.error|truncatechars:140 }}</td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr><td colspan="4" class="small text-white-50">No failed deliveries recorded.</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Check history</h2>
+      </div>
+      <div class="card-body pt-2">
+        {% include "system_health/partials/history_table.html" %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'system_health/health.js' %}"></script>
+{% endblock %}

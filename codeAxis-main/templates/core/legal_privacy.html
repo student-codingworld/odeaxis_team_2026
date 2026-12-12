@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy policy{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <nav aria-label="Breadcrumb" class="mb-3">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Privacy policy</li>
+      </ol>
+    </nav>
+
+    <h1 class="h2 mb-4">Privacy policy</h1>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <p class="text-white-50">
+          This policy explains what information CodeAxis collects, why it is
+          collected, and the choices you have. It applies to the CodeAxis
+          internship and certification platform.
+        </p>
+
+        <h2 class="h5 mt-4">Information we collect</h2>
+        <ul>
+          <li><strong>Account data</strong> - name, email address, username, password (stored only as a secure hash), and your academic qualification details provided during registration.</li>
+          <li><strong>Enrollment and work data</strong> - applications, batch enrollments, project submissions, examination attempts and scores, and payment records you submit.</li>
+          <li><strong>Verification data</strong> - payment proofs you upload are stored privately and reviewed only by authorized administrators.</li>
+          <li><strong>Technical logs</strong> - security and audit logs such as login events and administrative actions, used to protect the platform.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">How we use it</h2>
+        <ul>
+          <li>To operate the platform: activation, enrollment, project review, examinations, payment verification and certificate issuance.</li>
+          <li>To deliver certificates and related notifications by email, including certificate attachments.</li>
+          <li>To keep the platform secure through audit logging and access controls.</li>
+          <li>To respond to messages you send through the contact form.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">What we do not do</h2>
+        <ul>
+          <li>We do not sell your personal information.</li>
+          <li>We do not publish private student material - project submissions, payment proofs and internal notes are never public.</li>
+          <li>We do not expose passwords, session tokens or payment secrets in plain text.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">Public certificate data</h2>
+        <p>
+          Issued certificates are designed to be verifiable. The public verifier
+          shows only certificate status, certificate number, student name,
+          program, campaign/batch, issue date and issuer - it never shows
+          contact details, scores beyond what appears on the certificate, or
+          any private documents.
+        </p>
+
+        <h2 class="h5 mt-4">Retention and your choices</h2>
+        <p>
+          Records are retained while they are needed for certification,
+          accountability and legal purposes. You can request access to or
+          correction of your personal data through the contact form.
+        </p>
+
+        <h2 class="h5 mt-4">Contact</h2>
+        <p class="mb-0">
+          Questions about this policy? Use the <a href="{% url 'core:contact' %}" class="link-light">contact form</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -813,6 +813,27 @@ def submit_attempt(
         notification_link=reverse("examinations:my_exams"),
         request=request,
     )
+    # Certification payment notification (payment-notification spec):
+    # scheduled only after this transaction commits so a rolled-back grade
+    # can never email a student, and fully isolated so a notification
+    # problem never affects the saved quiz result. The service re-checks
+    # certification eligibility server-side and is idempotent.
+    if passing:
+        try:
+            from payments.services import maybe_send_certification_payment_email
+
+            transaction.on_commit(
+                lambda: maybe_send_certification_payment_email(
+                    assignment.enrollment, request=request
+                )
+            )
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).exception(
+                "Could not schedule certification payment email for enrollment %s",
+                assignment.enrollment_id,
+            )
     # Ambassador reward hook: only meaningful when the exam was passed.
     if passing:
         try:

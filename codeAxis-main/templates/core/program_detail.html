@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}{{ program.name }}{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <nav aria-label="Breadcrumb" class="mb-3">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'core:programs' %}">Programs</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ program.name }}</li>
+      </ol>
+    </nav>
+
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+              <h1 class="h2 mb-0">{{ program.name }}</h1>
+              <span class="badge text-bg-secondary fs-6">{{ program.get_difficulty_display }}</span>
+            </div>
+            <p class="text-white-50">{{ program.short_description }}</p>
+            <hr class="border-secondary">
+            {% if program.full_description %}
+            <div>{{ program.full_description|linebreaks }}</div>
+            {% else %}
+            <p class="text-white-50 mb-0">Full description coming soon.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if program.learning_outcomes %}
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">What you will learn</h2>
+            <div class="small">{{ program.learning_outcomes|linebreaks }}</div>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="row g-4">
+          {% if program.eligibility %}
+          <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h2 class="h6 text-uppercase text-primary">Eligibility</h2>
+                <div class="small mb-0">{{ program.eligibility|linebreaks }}</div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+          {% if program.prerequisites %}
+          <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <h2 class="h6 text-uppercase text-primary">Prerequisites</h2>
+                <div class="small mb-0">{{ program.prerequisites|linebreaks }}</div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">At a glance</h2>
+            <ul class="list-unstyled small mb-0">
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Program code</span><span class="font-monospace">{{ program.program_code }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Duration</span><span>{{ program.duration_text }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Weeks</span><span>{{ program.duration_weeks }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Branch</span><span>{{ program.branch.name }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1">
+                <span class="text-white-50">Level</span><span>{{ program.get_difficulty_display }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Next step</h2>
+            <p class="small text-white-50">
+              Programs run through internship campaigns. Check which batches are
+              open right now.
+            </p>
+            <div class="d-grid gap-2">
+              <a href="{% url 'campaigns:public_list' %}" class="btn btn-accent">See open internships</a>
+              <a href="{% url 'students:register' %}" class="btn btn-outline-accent">Register as a student</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

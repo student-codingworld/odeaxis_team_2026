@@ -1,0 +1,196 @@
+{% extends "ai_tools/tool_base.html" %}
+
+{% block tool_body %}
+<div class="row g-4 mt-2">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Scan your resume</h2>
+        <p class="small text-muted">
+          Upload a PDF or DOCX resume (max 5&nbsp;MB). Guest scans are
+          processed in memory and are not permanently stored - no account
+          required.
+        </p>
+
+        {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.resume.id_for_label }}">
+              {{ form.resume.label }}
+            </label>
+            {{ form.resume }}
+            {% if form.resume.help_text %}
+            <div class="form-text">{{ form.resume.help_text }}</div>
+            {% endif %}
+            {% for err in form.resume.errors %}
+            <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <button type="submit" class="btn btn-accent">
+            <i class="bi bi-stars" aria-hidden="true"></i> Analyse resume
+          </button>
+        </form>
+      </div>
+    </div>
+
+    {% if report %}
+    <div class="card shadow-sm mt-4" id="ats-report">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+          <h2 class="h5 mb-0">Your ATS report</h2>
+          <span class="badge {% if report.overall >= 70 %}text-bg-success{% elif report.overall >= 45 %}text-bg-warning{% else %}text-bg-danger{% endif %} fs-6">
+            Overall ATS score: {{ report.overall }} / 100
+          </span>
+        </div>
+        <p class="small text-muted">
+          This score is an estimate based on CodeAxis resume criteria. It is
+          <strong>not</strong> an actual score from any specific employer's ATS.
+        </p>
+
+        <h3 class="h6 mt-3">Component scores</h3>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th scope="col">Component</th>
+                <th scope="col" style="width: 6rem;">Score</th>
+                <th scope="col">What it measures</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for component in report.components %}
+              <tr>
+                <td><strong>{{ component.label }}</strong></td>
+                <td>
+                  <span class="badge {% if component.score >= 70 %}text-bg-success{% elif component.score >= 45 %}text-bg-warning{% else %}text-bg-danger{% endif %}">
+                    {{ component.score|floatformat:0 }}
+                  </span>
+                </td>
+                <td class="small">
+                  {{ component.explanation }}
+                  {% if component.details %}
+                  <ul class="small mb-0 mt-1">
+                    {% for detail in component.details %}
+                    <li>{{ detail }}</li>
+                    {% endfor %}
+                  </ul>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="row g-3 mt-1">
+          <div class="col-md-6">
+            <h3 class="h6">Detected skills ({{ report.detected_skills|length }})</h3>
+            {% if report.detected_skills %}
+            <div class="d-flex flex-wrap gap-1">
+              {% for skill in report.detected_skills %}
+              <span class="badge text-bg-primary">{{ skill }}</span>
+              {% endfor %}
+            </div>
+            {% else %}
+            <p class="small text-muted mb-0">
+              No recognised technical skills were detected in the text.
+            </p>
+            {% endif %}
+          </div>
+          <div class="col-md-6">
+            <h3 class="h6">Weak or missing keywords</h3>
+            {% if report.missing_keywords %}
+            <p class="small mb-0 text-muted">
+              Consider adding these only where they truthfully describe your
+              work:
+            </p>
+            <div class="d-flex flex-wrap gap-1 mt-1">
+              {% for kw in report.missing_keywords %}
+              <span class="badge text-bg-secondary">{{ kw }}</span>
+              {% endfor %}
+            </div>
+            {% else %}
+            <p class="small text-muted mb-0">Good keyword coverage detected.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if report.missing_sections %}
+        <h3 class="h6 mt-3">Missing or unclear sections</h3>
+        <ul class="small">
+          {% for section in report.missing_sections %}
+          <li>{{ section|capfirst }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+
+        <h3 class="h6 mt-3">How to improve</h3>
+        <ol class="small mb-0">
+          {% for suggestion in report.suggestions %}
+          <li>{{ suggestion }}</li>
+          {% endfor %}
+        </ol>
+
+        {% if report.warnings %}
+        <h3 class="h6 mt-3">Parsing warnings</h3>
+        <ul class="small mb-0 text-warning">
+          {% for warning in report.warnings %}
+          <li>{{ warning }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+
+        <p class="small text-muted mt-3 mb-0">
+          Words analysed: {{ report.word_count }}.
+        </p>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm mt-4">
+      <div class="card-body">
+        <h2 class="h6">Privacy first</h2>
+        <p class="small mb-0 text-muted">
+          Guest scans are processed temporarily in memory. We do not
+          permanently store your uploaded file, extracted text or report.
+          The score is an estimate based on CodeAxis criteria &mdash; not an
+          actual score from any specific employer's ATS.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">What you get</h2>
+        <ul class="small mb-0">
+          <li>ATS compatibility score</li>
+          <li>Formatting score</li>
+          <li>Skills score with detected skills</li>
+          <li>Keyword score with gaps</li>
+          <li>Experience and education scores</li>
+          <li>Overall ATS score with explanations</li>
+          <li>Practical improvement suggestions</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <h2 class="h6">Need deeper analysis?</h2>
+        <p class="small text-muted mb-2">
+          Choose a target role and get project ideas, prioritised next steps
+          and program recommendations.
+        </p>
+        <a class="btn btn-outline-light btn-sm" href="{% url 'ai_tools:resume_analyzer' %}">
+          Open the Resume Analyzer
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -22,6 +22,11 @@ DEBUG = False
 
 ALLOWED_HOSTS: list[str] = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 
+CSRF_TRUSTED_ORIGINS: list[str] = env.list(
+    "DJANGO_CSRF_TRUSTED_ORIGINS",
+    default=[],
+)
+
 INSTALLED_APPS = [
     # Django
     "django.contrib.admin",
@@ -48,6 +53,9 @@ INSTALLED_APPS = [
     "marketing",
     "ambassadors",
     "ai_tools",
+    "team_announcements",
+    "backup_management",
+    "system_health",
 ]
 
 MIDDLEWARE = [
@@ -157,6 +165,70 @@ BACKUP_MEDIA_RETENTION_DAYS = env.int("BACKUP_MEDIA_RETENTION_DAYS", default=30)
 BACKUP_TIMEOUT_SECONDS = env.int("BACKUP_TIMEOUT_SECONDS", default=3600)
 BACKUP_SCHEDULE_TIME = env("BACKUP_SCHEDULE_TIME", default="02:00")
 BACKUP_TIMEZONE = env("BACKUP_TIMEZONE", default="Asia/Kolkata")
+
+# --- Backup & Recovery Management (backup_management app) -------------------
+# Distinct CODEAXIS_BACKUP_* namespace so these never collide with the
+# Phase-14 BACKUP_* settings above. Secrets are file/env references only;
+# nothing sensitive is stored in the database or committed to the repo.
+# See backup_management/DEPLOYMENT.md for the full runbook.
+CODEAXIS_BACKUP_ENABLED = env.bool("CODEAXIS_BACKUP_ENABLED", default=True)
+CODEAXIS_BACKUP_STORAGE_PATH = Path(
+    env("CODEAXIS_BACKUP_STORAGE_PATH", default=str(BASE_DIR / "var" / "backup_management"))
+)
+CODEAXIS_BACKUP_TEMP_PATH = Path(
+    env(
+        "CODEAXIS_BACKUP_TEMP_PATH",
+        default=str(BASE_DIR / "var" / "backup_management" / ".tmp"),
+    )
+)
+CODEAXIS_BACKUP_TIMEZONE = env("CODEAXIS_BACKUP_TIMEZONE", default=TIME_ZONE)
+# Encryption: enabled by default only when a key file is provided.
+# In production, set CODEAXIS_BACKUP_ENCRYPTION_ENABLED=true together with
+# CODEAXIS_BACKUP_ENCRYPTION_KEY_FILE. There is NO plaintext fallback when
+# encryption is enabled but the key is missing - the backup fails instead.
+CODEAXIS_BACKUP_ENCRYPTION_ENABLED = env.bool(
+    "CODEAXIS_BACKUP_ENCRYPTION_ENABLED", default=False
+)
+CODEAXIS_BACKUP_ENCRYPTION_KEY_FILE = env("CODEAXIS_BACKUP_ENCRYPTION_KEY_FILE", default="")
+CODEAXIS_BACKUP_ENCRYPTION_KEY_REFERENCE = env(
+    "CODEAXIS_BACKUP_ENCRYPTION_KEY_REFERENCE", default="primary"
+)
+CODEAXIS_BACKUP_SFTP_ENABLED = env.bool("CODEAXIS_BACKUP_SFTP_ENABLED", default=True)
+CODEAXIS_BACKUP_AGENT_INTERVAL = env.int("CODEAXIS_BACKUP_AGENT_INTERVAL", default=300)
+CODEAXIS_BACKUP_DEVICE_HEARTBEAT_TIMEOUT = env.int(
+    "CODEAXIS_BACKUP_DEVICE_HEARTBEAT_TIMEOUT", default=900
+)
+CODEAXIS_BACKUP_LOW_STORAGE_THRESHOLD = env.int(
+    "CODEAXIS_BACKUP_LOW_STORAGE_THRESHOLD", default=10
+)
+CODEAXIS_BACKUP_PROCESS_TIMEOUT = env.int("CODEAXIS_BACKUP_PROCESS_TIMEOUT", default=3600)
+CODEAXIS_BACKUP_MAX_RETRIES = env.int("CODEAXIS_BACKUP_MAX_RETRIES", default=5)
+CODEAXIS_BACKUP_SCHEDULE_DAILY_TIME = env("CODEAXIS_BACKUP_SCHEDULE_DAILY_TIME", default="02:00")
+# Weekday for the weekly backup (0=Monday .. 6=Sunday) and day of month
+# (1-28) for the monthly backup - both evaluated in CODEAXIS_BACKUP_TIMEZONE.
+CODEAXIS_BACKUP_SCHEDULE_WEEKLY_DAY = env.int("CODEAXIS_BACKUP_SCHEDULE_WEEKLY_DAY", default=0)
+CODEAXIS_BACKUP_SCHEDULE_MONTHLY_DAY = env.int("CODEAXIS_BACKUP_SCHEDULE_MONTHLY_DAY", default=1)
+
+# --- Google Drive backup destination (optional second destination) ----------
+# OAuth 2.0 web-application credentials from the Google Cloud Console.
+# The Google Drive section of the Backup & Recovery Manager stays
+# "not configured" until all three values are provided; the existing
+# backup system never depends on them. Never commit real values.
+# See backup_management/GOOGLE_DRIVE.md for the setup walkthrough.
+GOOGLE_DRIVE_CLIENT_ID = env("GOOGLE_DRIVE_CLIENT_ID", default="")
+GOOGLE_DRIVE_CLIENT_SECRET = env("GOOGLE_DRIVE_CLIENT_SECRET", default="")
+GOOGLE_DRIVE_REDIRECT_URI = env("GOOGLE_DRIVE_REDIRECT_URI", default="")
+# Least-privilege Drive scope: files created by this app only.
+GOOGLE_DRIVE_SCOPES = (
+    "openid",
+    "email",
+    "https://www.googleapis.com/auth/drive.file",
+)
+# Chunk size for resumable uploads (must be a multiple of 256 KiB).
+GOOGLE_DRIVE_UPLOAD_CHUNK_BYTES = env.int(
+    "GOOGLE_DRIVE_UPLOAD_CHUNK_BYTES", default=8 * 1024 * 1024
+)
+
 LOGOUT_REDIRECT_URL = "core:home"
 
 # --- Email -----------------------------------------------------------------

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Protected backups | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Protected backups</h1>
+        <p class="text-white-50 mb-0">Recovery points that never expire automatically — immune to every retention run.</p>
+      </div>
+      <a href="{% url 'backup_management:dashboard' %}" class="btn btn-outline-light btn-sm">&larr; Dashboard</a>
+    </div>
+
+    {% if page.object_list %}
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Backup ID</th><th>Type</th><th>Created</th><th>Size</th>
+              <th>Protected at</th><th>Protected by</th><th>Reason</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for record in page.object_list %}
+            <tr>
+              <td class="text-nowrap small">{{ record.backup_id }}</td>
+              <td class="text-nowrap">{{ record.get_backup_type_display }}</td>
+              <td class="text-nowrap">{{ record.created_at|date:"d M Y, H:i" }}</td>
+              <td>{{ record.size_display }}</td>
+              <td class="text-nowrap">{{ record.protected_at|date:"d M Y, H:i" }}</td>
+              <td>{{ record.protected_by.username|default:"—" }}</td>
+              <td class="small">{{ record.protected_reason|truncatechars:70|default:"—" }}</td>
+              <td class="text-nowrap">
+                <a href="{% url 'backup_management:backup_details' record.pk %}" class="btn btn-sm btn-outline-light">View</a>
+                <form method="post" action="{% url 'backup_management:unprotect_backup' record.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-warning"
+                          onclick="return confirm('Unprotect this backup? Nothing is deleted now; it only becomes eligible for future retention evaluation.');">Unprotect</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if page.has_other_pages %}
+    <nav class="mt-3">
+      <ul class="pagination justify-content-center">
+        {% if page.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+        {% if page.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}">Next</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="alert alert-info">No protected backups. Protect a backup from its details page to pin it forever.</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -32,6 +32,8 @@
               <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Title</span><span>{{ template.title }}</span></li>
               <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Subtitle</span><span>{{ template.subtitle|default:"-" }}</span></li>
               <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Orientation</span><span>{{ template.get_page_orientation_display }}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">PDF background</span><span>{% if template.pdf_template %}Uploaded{% else %}Built-in layout{% endif %}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">PDF text style</span><span>{{ template.get_pdf_font_family_display }}, {{ template.get_pdf_font_style_display }}, {{ template.pdf_font_size }} pt</span></li>
               <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Organization</span><span>{{ template.organization_name }}</span></li>
               <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Signatory</span><span>{{ template.signatory_name|default:"-" }}{% if template.signatory_designation %}, {{ template.signatory_designation }}{% endif %}</span></li>
               <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Shows</span>
@@ -78,6 +80,8 @@
             <p class="small text-white-50">Rendered with sample data - no certificate is created.</p>
             <a href="{% url 'certificates:template_preview' pk=template.pk %}" target="_blank" rel="noopener"
                class="btn btn-accent btn-sm mb-3">Open preview (JPG)</a>
+            <a href="{% url 'certificates:template_pdf_preview' pk=template.pk %}" target="_blank" rel="noopener"
+               class="btn btn-outline-light btn-sm mb-3">Open sample PDF</a>
             <div>
               <a href="{% url 'certificates:template_preview' pk=template.pk %}" target="_blank" rel="noopener">
                 <img src="{% url 'certificates:template_preview' pk=template.pk %}"
@@ -85,6 +89,10 @@
                      class="img-fluid rounded border border-secondary">
               </a>
             </div>
+            <iframe src="{% url 'certificates:template_pdf_preview' pk=template.pk %}"
+                    title="Sample PDF certificate preview"
+                    class="certificate-pdf-preview w-100 mt-3"
+                    loading="lazy"></iframe>
           </div>
         </div>
       </div>

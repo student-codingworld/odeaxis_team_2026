@@ -33,4 +33,20 @@ urlpatterns = [
         views.DeliveryRetryView.as_view(),
         name="delivery_retry",
     ),
+    # Super administrator: certification payment notifications.
+    path(
+        "notifications/certification-payments/",
+        views.CertificationPaymentNotificationListView.as_view(),
+        name="certification_payment_list",
+    ),
+    path(
+        "notifications/certification-payments/<int:pk>/send/",
+        views.CertificationPaymentSendView.as_view(),
+        name="certification_payment_send",
+    ),
+    path(
+        "notifications/certification-payments/<int:pk>/history/",
+        views.CertificationPaymentHistoryView.as_view(),
+        name="certification_payment_history",
+    ),
 ]

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Allocation {{ allocation.pk }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <span class="font-monospace small text-white-50">{{ allocation.enrollment.enrollment_number }}</span>
+        <h1 class="h3 mb-1">{{ allocation.project_template.title }}</h1>
+        <p class="text-white-50 mb-0">
+          {{ allocation.project_template.project_code }}
+          &middot; {{ allocation.get_selected_difficulty_display }}
+          &middot; due {{ allocation.due_date|date:"d M Y H:i" }}
+        </p>
+      </div>
+      <a href="{% url 'projects:allocation_list' %}" class="btn btn-outline-light btn-sm">&larr; All allocations</a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <h2 class="h6 text-uppercase text-primary mb-0">Allocation</h2>
+              {% if allocation.status == "APPROVED" %}
+              <span class="badge text-bg-success">{{ allocation.get_status_display }}</span>
+              {% elif allocation.status == "REJECTED" %}
+              <span class="badge text-bg-danger">{{ allocation.get_status_display }}</span>
+              {% elif allocation.status == "SUBMITTED" or allocation.status == "UNDER_REVIEW" %}
+              <span class="badge text-bg-info">{{ allocation.get_status_display }}</span>
+              {% elif allocation.status == "REVISION_REQUESTED" %}
+              <span class="badge text-bg-warning">{{ allocation.get_status_display }}</span>
+              {% else %}
+              <span class="badge text-bg-secondary">{{ allocation.get_status_display }}</span>
+              {% endif %}
+            </div>
+            <dl class="row small mb-0">
+              <dt class="col-sm-4 text-white-50">Student</dt>
+              <dd class="col-sm-8">
+                <a href="{% url 'students:admin_detail' pk=allocation.enrollment.student.pk %}">
+                  {{ allocation.enrollment.student.full_name }}
+                </a>
+                <span class="text-white-50">({{ allocation.enrollment.student.display_course }})</span>
+              </dd>
+              <dt class="col-sm-4 text-white-50">Program</dt>
+              <dd class="col-sm-8">{{ allocation.enrollment.batch.program.name }}</dd>
+              <dt class="col-sm-4 text-white-50">Branch</dt>
+              <dd class="col-sm-8">{{ allocation.enrollment.student.branch.name|default:"-" }}</dd>
+              <dt class="col-sm-4 text-white-50">Start</dt>
+              <dd class="col-sm-8">{{ allocation.start_date|date:"d M Y H:i" }}</dd>
+              <dt class="col-sm-4 text-white-50">Due</dt>
+              <dd class="col-sm-8">{{ allocation.due_date|date:"d M Y H:i" }}</dd>
+              <dt class="col-sm-4 text-white-50">Allocated by</dt>
+              <dd class="col-sm-8">{{ allocation.allocated_by.get_full_name|default:"-" }}</dd>
+              <dt class="col-sm-4 text-white-50">Allocated on</dt>
+              <dd class="col-sm-8">{{ allocation.allocation_date|date:"d M Y H:i" }}</dd>
+            </dl>
+            {% if allocation.special_instructions %}
+            <hr>
+            <h3 class="h6">Special instructions</h3>
+            <p class="small mb-0">{{ allocation.special_instructions|linebreaksbr }}</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Submissions</h2>
+            {% for submission in submissions %}
+            <div class="border rounded p-3 mb-3 bg-body bg-opacity-10">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <span class="fw-semibold">Version {{ submission.version_number }}</span>
+                  <span class="small text-white-50">&middot; {{ submission.submitted_at|date:"d M Y H:i" }}</span>
+                  {% if submission.is_late %}<span class="badge text-bg-danger ms-1">Late</span>{% endif %}
+                </div>
+                {% if submission.status == "APPROVED" %}
+                <span class="badge text-bg-success">{{ submission.get_status_display }}</span>
+                {% elif submission.status == "REJECTED" %}
+                <span class="badge text-bg-danger">{{ submission.get_status_display }}</span>
+                {% elif submission.status == "REVISION_REQUESTED" %}
+                <span class="badge text-bg-warning">{{ submission.get_status_display }}</span>
+                {% else %}
+                <span class="badge text-bg-info">{{ submission.get_status_display }}</span>
+                {% endif %}
+              </div>
+              <p class="small mb-1">
+                <a href="{% url 'projects:submission_file' submission.pk %}" rel="noopener">Download file</a>
+                {% if submission.source_code_link %}
+                &middot; <a href="{{ submission.source_code_link }}" target="_blank" rel="noopener">Source</a>
+                {% endif %}
+                {% if submission.live_project_link %}
+                &middot; <a href="{{ submission.live_project_link }}" target="_blank" rel="noopener">Live</a>
+                {% endif %}
+              </p>
+              {% if submission.student_notes %}
+              <p class="small text-white-50 mb-1">{{ submission.student_notes|linebreaksbr }}</p>
+              {% endif %}
+              {% if submission.marks_awarded is not None %}
+              <p class="small mb-1">Marks: <strong>{{ submission.marks_awarded }}</strong> / {{ allocation.project_template.maximum_marks }}</p>
+              {% endif %}
+              {% if submission.reviewer_feedback %}
+              <p class="small mb-1"><span class="text-white-50">Feedback:</span> {{ submission.reviewer_feedback|linebreaksbr }}</p>
+              {% endif %}
+              {% if submission.revision_deadline %}
+              <p class="small mb-0 text-warning">Revision deadline: {{ submission.revision_deadline|date:"d M Y H:i" }}</p>
+              {% endif %}
+            </div>
+            {% empty %}
+            <p class="small text-white-50 mb-0">No submissions yet.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Project brief</h2>
+            <p class="small mb-1">{{ allocation.project_template.description|linebreaksbr }}</p>
+            {% if allocation.project_template.submission_instructions %}
+            <h3 class="h6 mt-3">Submission instructions</h3>
+            <p class="small mb-0">{{ allocation.project_template.submission_instructions|linebreaksbr }}</p>
+            {% endif %}
+            <p class="small text-white-50 mt-3 mb-0">
+              Accepted files: {{ allocation.project_template.allowed_file_types }}
+              &middot; max {{ allocation.project_template.maximum_file_size }} MB
+            </p>
+          </div>
+        </div>
+
+        {% if review_form %}
+        <div class="card border-0 shadow-sm mt-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Review latest submission</h2>
+            <p class="small text-white-50">Version {{ latest_submission.version_number }} ({{ latest_submission.get_status_display }})</p>
+
+            <form method="post" action="{% url 'projects:submission_review' pk=latest_submission.pk %}" class="mb-3">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-light btn-sm w-100">Mark under review</button>
+            </form>
+
+            <form method="post" action="{% url 'projects:submission_approve' pk=latest_submission.pk %}" class="mb-3"
+                  onsubmit="return confirm('Approve this submission?');">
+              {% csrf_token %}
+              <label for="{{ review_form.marks_awarded.id_for_label }}" class="form-label small">
+                Marks (0-{{ allocation.project_template.maximum_marks }}, optional)
+              </label>
+              {{ review_form.marks_awarded }}
+              <label for="{{ review_form.reviewer_feedback.id_for_label }}" class="form-label small mt-2">Feedback (optional)</label>
+              {{ review_form.reviewer_feedback }}
+              <button type="submit" class="btn btn-accent btn-sm mt-2 w-100">Approve submission</button>
+            </form>
+
+            <form method="post" action="{% url 'projects:submission_revise' pk=latest_submission.pk %}" class="mb-3"
+                  data-confirm="Request a revision? The student will be asked to resubmit.">
+              {% csrf_token %}
+              <label for="{{ revision_form.feedback.id_for_label }}" class="form-label small">Revision feedback *</label>
+              {{ revision_form.feedback }}
+              <label for="{{ revision_form.revision_deadline.id_for_label }}" class="form-label small mt-2">Revision deadline *</label>
+              {{ revision_form.revision_deadline }}
+              <button type="submit" class="btn btn-outline-warning btn-sm mt-2 w-100">Request revision</button>
+            </form>
+
+            <form method="post" action="{% url 'projects:submission_reject' pk=latest_submission.pk %}"
+                  data-confirm="Reject this submission? The student will need to start again.">
+              {% csrf_token %}
+              <label for="{{ reject_form.feedback.id_for_label }}" class="form-label small">Rejection reason *</label>
+              {{ reject_form.feedback }}
+              <button type="submit" class="btn btn-outline-danger btn-sm mt-2 w-100"
+                      onclick="return confirm('Reject this submission?');">Reject submission</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Review {{ profile.full_name }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ profile.full_name }}</h1>
+        <p class="text-white-50 mb-0">
+          Status:
+          {% if profile.status == "ACTIVE" %}
+          <span class="badge text-bg-success">{{ profile.get_status_display }}</span>
+          {% elif profile.status == "PENDING" %}
+          <span class="badge text-bg-warning">{{ profile.get_status_display }}</span>
+          {% else %}
+          <span class="badge text-bg-danger">{{ profile.get_status_display }}</span>
+          {% endif %}
+          {% if profile.enrollment_number %} &middot; {{ profile.enrollment_number }}{% endif %}
+        </p>
+      </div>
+      <a href="{% url 'students:admin_list' %}" class="btn btn-outline-light btn-sm">&larr; Back to list</a>
+    </div>
+
+    {% if profile.status_reason %}
+    <div class="alert alert-secondary" role="note">Reason on record: {{ profile.status_reason }}</div>
+    {% endif %}
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Profile</h2>
+            <dl class="row mb-0 small">
+              <dt class="col-sm-4 text-white-50">Email</dt>
+              <dd class="col-sm-8">{{ profile.user.email }}</dd>
+              <dt class="col-sm-4 text-white-50">Username</dt>
+              <dd class="col-sm-8">{{ profile.user.username }}</dd>
+              <dt class="col-sm-4 text-white-50">Phone</dt>
+              <dd class="col-sm-8">{{ profile.phone_number|default:"-" }}</dd>
+              <dt class="col-sm-4 text-white-50">Qualification</dt>
+              <dd class="col-sm-8">{{ profile.display_course }}</dd>
+              <dt class="col-sm-4 text-white-50">College</dt>
+              <dd class="col-sm-8">{{ profile.college_name|default:"-" }}{% if profile.college_address %}<br><span class="text-white-50">{{ profile.college_address }}</span>{% endif %}</dd>
+              <dt class="col-sm-4 text-white-50">Academic year</dt>
+              <dd class="col-sm-8">{{ profile.academic_year|default:"-" }} {% if profile.semester %}({{ profile.semester }}){% endif %}</dd>
+              <dt class="col-sm-4 text-white-50">Branch</dt>
+              <dd class="col-sm-8">{{ profile.branch.name|default:"-" }}</dd>
+              <dt class="col-sm-4 text-white-50">Registered</dt>
+              <dd class="col-sm-8">{{ profile.created_at|date:"d M Y, H:i" }}</dd>
+              {% if profile.activated_at %}
+              <dt class="col-sm-4 text-white-50">Activated</dt>
+              <dd class="col-sm-8">{{ profile.activated_at|date:"d M Y, H:i" }} by {{ profile.activated_by.username }}</dd>
+              {% endif %}
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        {% if profile.status == "PENDING" %}
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Activate</h2>
+            <p class="small text-white-50">Assigns an enrollment number and lets the student enroll.</p>
+            <form method="post" action="{% url 'students:admin_activate' pk=profile.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-success w-100"
+                      onclick="return confirm('Activate this student?');">Activate student</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if profile.status == "PENDING" or profile.status == "ACTIVE" %}
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-danger">Reject registration</h2>
+            <form method="post" action="{% url 'students:admin_reject' pk=profile.pk %}"
+                  data-confirm="Reject this registration? The student will be notified by email.">
+              {% csrf_token %}
+              <label class="form-label small" for="reject-reason">Reason</label>
+              <textarea name="reason" id="reject-reason" class="form-control mb-3" rows="2" required></textarea>
+              <button type="submit" class="btn btn-outline-danger w-100"
+                      onclick="return confirm('Reject this registration? The student will no longer be able to sign in.');">Reject</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if profile.status == "ACTIVE" %}
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-warning">Suspend</h2>
+            <form method="post" action="{% url 'students:admin_suspend' pk=profile.pk %}"
+                  data-confirm="Suspend this student? They will lose access immediately.">
+              {% csrf_token %}
+              <label class="form-label small" for="suspend-reason">Reason</label>
+              <textarea name="reason" id="suspend-reason" class="form-control mb-3" rows="2" required></textarea>
+              <button type="submit" class="btn btn-warning w-100"
+                      onclick="return confirm('Suspend this student?');">Suspend</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if profile.status == "SUSPENDED" or profile.status == "REJECT" or profile.status == "INACTIVE" %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Reinstate</h2>
+            <p class="small text-white-50">Returns the account to ACTIVE status.</p>
+            <form method="post" action="{% url 'students:admin_reinstate' pk=profile.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-success w-100"
+                      onclick="return confirm('Reinstate this student as active?');">Reinstate</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

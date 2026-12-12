@@ -176,7 +176,29 @@ def sidebar_groups(user) -> list:
                         "Query Management",
                         reverse("core:query_management"),
                         "bi-chat-left-text",
-                    )
+                    ),
+                    (
+                        "Team greetings & announcements",
+                        reverse("team_announcements:list"),
+                        "bi-megaphone",
+                    ),
+                ],
+            )
+        )
+        groups.append(
+            (
+                "System infrastructure",
+                [
+                    (
+                        "Backup & Recovery",
+                        reverse("backup_management:dashboard"),
+                        "bi-database-down",
+                    ),
+                    (
+                        "System Health Center",
+                        reverse("system_health:overview"),
+                        "bi-heart-pulse",
+                    ),
                 ],
             )
         )
@@ -218,19 +240,23 @@ def sidebar_groups(user) -> list:
         )
 
     if role in (User.Role.SUPER_ADMINISTRATOR, User.Role.ADMINISTRATOR):
-        groups.append(
-            (
-                "Operations",
-                [
-                    ("Applications", reverse("enrollments:admin_list"), "bi-clipboard-plus"),
-                    ("Project allocations", reverse("projects:allocation_list"), "bi-kanban"),
-                    ("Exam assignments", reverse("examinations:assignment_list"), "bi-journal-text"),
-                    ("Payments", reverse("payments:payment_list"), "bi-credit-card"),
-                    ("Certificates", reverse("certificates:certificate_list"), "bi-patch-check"),
-                    ("Email deliveries", reverse("notifications:delivery_list"), "bi-envelope"),
-                ],
+        operations = [
+            ("Applications", reverse("enrollments:admin_list"), "bi-clipboard-plus"),
+            ("Project allocations", reverse("projects:allocation_list"), "bi-kanban"),
+            ("Exam assignments", reverse("examinations:assignment_list"), "bi-journal-text"),
+            ("Payments", reverse("payments:payment_list"), "bi-credit-card"),
+            ("Certificates", reverse("certificates:certificate_list"), "bi-patch-check"),
+            ("Email deliveries", reverse("notifications:delivery_list"), "bi-envelope"),
+        ]
+        if role == User.Role.SUPER_ADMINISTRATOR:
+            operations.append(
+                (
+                    "Certification payment notifications",
+                    reverse("notifications:certification_payment_list"),
+                    "bi-cash-coin",
+                )
             )
-        )
+        groups.append(("Operations", operations))
 
     if role in (User.Role.SUPER_ADMINISTRATOR, User.Role.REPORTING_AUDIT_VIEWER):
         groups.append(
@@ -241,6 +267,11 @@ def sidebar_groups(user) -> list:
                     ("Saved filters", reverse("reports:saved_filters"), "bi-bookmark"),
                     ("Export history", reverse("reports:export_history"), "bi-download"),
                     ("Audit log", reverse("audit:log_list"), "bi-shield-check"),
+                    (
+                        "Analytics & Live Dashboard",
+                        reverse("reports:analytics"),
+                        "bi-graph-up",
+                    ),
                 ],
             )
         )

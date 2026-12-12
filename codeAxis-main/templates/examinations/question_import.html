@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Import questions (CSV){% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container col-lg-8">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h1 class="h3 mb-0">Import questions from CSV</h1>
+      <a href="{% url 'examinations:list' %}" class="btn btn-outline-light btn-sm">&larr; Question bank</a>
+    </div>
+
+    {% if errors %}
+    <div class="alert alert-danger" role="alert">
+      <strong>Import aborted - nothing was saved.</strong>
+      <ul class="mb-0 small">
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-primary">Upload</h2>
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label small">CSV file * (max 2 MB)</label>
+            {{ form.file }}
+            {% for e in form.file.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <button type="submit" class="btn btn-accent">Validate &amp; import</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-primary">Expected columns</h2>
+        <p class="small">Every row is validated first; a single invalid row aborts the whole import.</p>
+        <pre class="small bg-dark p-3 rounded border-0 text-white-50">program_code,branch_code,category,question_text,explanation,difficulty,marks,negative_marks,qualifications,option1,option2,option3,option4,correct_option</pre>
+        <ul class="small mb-0">
+          <li><code>program_code</code> / <code>branch_code</code>: existing program and branch codes.</li>
+          <li><code>category</code>: an existing question category name.</li>
+          <li><code>qualifications</code>: <code>ALL</code> or pipe-separated, e.g. <code>DIPLOMA|BCA</code>.</li>
+          <li><code>difficulty</code>: EASY/MEDIUM/HARD (blank is auto-suggested for a single qualification).</li>
+          <li><code>correct_option</code>: A, B, C or D (matching a non-empty option column).</li>
+          <li>Imported questions start as drafts; correct answers stay manager-only.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

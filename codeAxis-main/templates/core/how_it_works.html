@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}How it works{% endblock %}
+
+{% block content %}
+<section class="py-5 contrast-cards">
+  <div class="container">
+    <h1 class="h2 mb-3">How CodeAxis works</h1>
+    <p class="text-white-50" style="max-width: 48rem;">
+      From registration to a verifiable certificate - every step below is
+      enforced by the platform, not by trust.
+    </p>
+
+    <ol class="list-unstyled mt-4">
+      <li class="d-flex gap-3 mb-4">
+        <span class="step-number" aria-hidden="true">1</span>
+        <div class="card border-0 shadow-sm flex-grow-1">
+          <div class="card-body">
+            <h2 class="h6">Register and get activated</h2>
+            <p class="small mb-0 text-white-50">
+              Create your account with your academic qualification. An
+              administrator reviews and activates it before enrollment opens.
+            </p>
+          </div>
+        </div>
+      </li>
+      <li class="d-flex gap-3 mb-4">
+        <span class="step-number" aria-hidden="true">2</span>
+        <div class="card border-0 shadow-sm flex-grow-1">
+          <div class="card-body">
+            <h2 class="h6">Apply to a campaign and enroll</h2>
+            <p class="small mb-0 text-white-50">
+              Pick an open internship campaign and batch, apply, and get
+              enrolled once eligibility and any offer pricing are checked.
+            </p>
+          </div>
+        </div>
+      </li>
+      <li class="d-flex gap-3 mb-4">
+        <span class="step-number" aria-hidden="true">3</span>
+        <div class="card border-0 shadow-sm flex-grow-1">
+          <div class="card-body">
+            <h2 class="h6">Receive your project allocation</h2>
+            <p class="small mb-0 text-white-50">
+              A project template with a difficulty level and a due date is
+              allocated to you - real work, not toy exercises.
+            </p>
+          </div>
+        </div>
+      </li>
+      <li class="d-flex gap-3 mb-4">
+        <span class="step-number" aria-hidden="true">4</span>
+        <div class="card border-0 shadow-sm flex-grow-1">
+          <div class="card-body">
+            <h2 class="h6">Build, submit, and revise</h2>
+            <p class="small mb-0 text-white-50">
+              Submit your work for review. Reviewers approve it or request
+              revisions with feedback until the submission meets the bar.
+            </p>
+          </div>
+        </div>
+      </li>
+      <li class="d-flex gap-3 mb-4">
+        <span class="step-number" aria-hidden="true">5</span>
+        <div class="card border-0 shadow-sm flex-grow-1">
+          <div class="card-body">
+            <h2 class="h6">Pass the examination</h2>
+            <p class="small mb-0 text-white-50">
+              Attempt the MCQ examination. Questions are selected at random
+              from the approved question pool and graded automatically.
+            </p>
+          </div>
+        </div>
+      </li>
+      <li class="d-flex gap-3 mb-4">
+        <span class="step-number" aria-hidden="true">6</span>
+        <div class="card border-0 shadow-sm flex-grow-1">
+          <div class="card-body">
+            <h2 class="h6">Complete payment and verification</h2>
+            <p class="small mb-0 text-white-50">
+              Pay through the listed methods; an administrator verifies the
+              payment before anything is certified.
+            </p>
+          </div>
+        </div>
+      </li>
+      <li class="d-flex gap-3 mb-4">
+        <span class="step-number" aria-hidden="true">7</span>
+        <div class="card border-0 shadow-sm flex-grow-1">
+          <div class="card-body">
+            <h2 class="h6">Earn your QR-verifiable certificate</h2>
+            <p class="small mb-0 text-white-50">
+              Once eligibility is met, your certificate is generated with a
+              unique number and QR code, delivered by email - and verifiable
+              by anyone on our public verifier.
+            </p>
+          </div>
+        </div>
+      </li>
+      <li class="d-flex gap-3">
+        <span class="step-number" aria-hidden="true">8</span>
+        <div class="card border-0 shadow-sm flex-grow-1">
+          <div class="card-body">
+            <h2 class="h6">Anyone can verify it</h2>
+            <p class="small mb-0 text-white-50">
+              Employers enter the certificate number or scan the QR code to
+              see the public result instantly - valid, revoked or expired.
+            </p>
+          </div>
+        </div>
+      </li>
+    </ol>
+
+    <div class="card border-0 shadow-sm mt-4">
+      <div class="card-body d-flex flex-wrap gap-2 align-items-center justify-content-between">
+        <p class="mb-0 text-white-50 small">
+          Ready to start? Register as a student or browse open internships.
+        </p>
+        <div class="d-flex gap-2">
+          <a href="{% url 'students:register' %}" class="btn btn-accent">Student registration</a>
+          <a href="{% url 'campaigns:public_list' %}" class="btn btn-outline-accent">Internships</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

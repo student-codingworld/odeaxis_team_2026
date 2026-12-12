@@ -44,6 +44,7 @@ class WorkflowEvent:
     PAYMENT_PROOF_RECEIVED = "PAYMENT_PROOF_RECEIVED"
     PAYMENT_VERIFIED = "PAYMENT_VERIFIED"
     PAYMENT_REJECTED = "PAYMENT_REJECTED"
+    CERTIFICATION_PAYMENT = "CERTIFICATION_PAYMENT"
     CERTIFICATE_ISSUED = "CERTIFICATE_ISSUED"
     CERTIFICATE_REVOKED = "CERTIFICATE_REVOKED"
     CERTIFICATE_REISSUED = "CERTIFICATE_REISSUED"
@@ -127,6 +128,9 @@ def emit_workflow_event(
     notification_message: str | None = None,
     notification_role: str = "",
     notification_link: str = "",
+    enrollment=None,
+    sending_method: str = EmailDeliveryLog.SendingMethod.AUTOMATIC,
+    initiated_by=None,
     request=None,
 ) -> bool:
     """Send a workflow email. Failures are logged and never raised so they
@@ -135,7 +139,9 @@ def emit_workflow_event(
     ``attachments`` is a list of ``(filename, content_bytes, mimetype)``
     tuples. ``context`` powers ``{{placeholder}}`` rendering in templates
     and is also used for the in-app notification message when a template
-    exists.
+    exists. ``enrollment``/``sending_method``/``initiated_by`` are stored on
+    the delivery log so notification history (e.g. certification payment
+    emails) can be tracked per enrollment and per initiating administrator.
     """
     if not recipient:
         return False
@@ -188,6 +194,9 @@ def emit_workflow_event(
         email_template=template,
         notification=notification,
         attachment_names=", ".join(a[0] for a in (attachments or []))[:500],
+        enrollment=enrollment,
+        sending_method=sending_method,
+        initiated_by=initiated_by,
     )
 
     return _deliver(log, html_body, text_body, attachments, request=request)
@@ -249,6 +258,34 @@ def retry_email_delivery(
     """
     if log.event == WorkflowEvent.TEAM_ACCOUNT_OTP:
         return False
+
+    if log.event == WorkflowEvent.CERTIFICATION_PAYMENT:
+        # A certification payment email must always carry the real QR image
+        # and the full payment context, so the generic empty-context
+        # re-send below would produce a broken email. Re-run the complete
+        # send flow instead: a new delivery row records the retry while
+        # this row keeps the original failure as history.
+        enrollment = log.enrollment
+        if enrollment is None:
+            return False
+        from payments.services import (  # local import: payments imports this module
+            send_certification_payment_email,
+        )
+
+        try:
+            success = send_certification_payment_email(
+                enrollment,
+                sending_method=EmailDeliveryLog.SendingMethod.MANUAL,
+                actor=actor,
+                request=request,
+                allow_duplicate=True,
+            )
+        except ValueError as exc:
+            log.status = EmailDeliveryLog.Status.FAILED
+            log.last_error = str(exc)[:2000]
+            log.save(update_fields=["status", "last_error", "updated_at"])
+            success = False
+        return success
 
     if log.status == EmailDeliveryLog.Status.SENT and log.attempts > 0:
         # Allow manual retry of a SENT row only if explicitly requested;

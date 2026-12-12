@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Verify ambassador certificate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <h1 class="h3 mb-1">Verify Ambassador Certificate</h1>
+        <p class="text-white-50 mb-4">Enter a certificate number or scan the QR code on any CodeAxis Ambassador Certificate.</p>
+
+        <form method="get" class="mb-4">
+          <div class="input-group">
+            <label class="visually-hidden" for="q">Certificate number or code</label>
+            <input type="search" name="q" id="q" class="form-control" placeholder="Certificate number or verification code" value="{{ query }}">
+            <button class="btn btn-accent" type="submit">Verify</button>
+          </div>
+        </form>
+
+        {% if query %}
+          {% if certificate %}
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="badge text-bg-{% if certificate.status == 'VALID' %}success{% else %}danger{% endif %} fs-6">
+                  {{ certificate.get_status_display }}
+                </span>
+                <span class="font-monospace small">{{ certificate.certificate_number }}</span>
+              </div>
+              <dl class="row mb-0">
+                <dt class="col-sm-4">Ambassador</dt>
+                <dd class="col-sm-8">{{ certificate.ambassador_name_snapshot }}</dd>
+                <dt class="col-sm-4">Category</dt>
+                <dd class="col-sm-8">{{ certificate.get_category_snapshot_display }}</dd>
+                <dt class="col-sm-4">Successful referrals</dt>
+                <dd class="col-sm-8">{{ certificate.successful_referrals_snapshot }}</dd>
+                <dt class="col-sm-4">Issue date</dt>
+                <dd class="col-sm-8">{{ certificate.issue_date|date:"d F Y" }}</dd>
+              </dl>
+            </div>
+          </div>
+          {% else %}
+          <div class="alert alert-warning" role="status">No ambassador certificate matches that number or code.</div>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

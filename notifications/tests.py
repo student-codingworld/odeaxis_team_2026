@@ -56,6 +56,9 @@ class EmailServiceTests(TestCase):
         self.recipient = self.user.email
 
     def test_event_creation_without_template(self):
+        EmailTemplate.objects.filter(
+            event=WorkflowEvent.REGISTRATION_RECEIVED
+        ).delete()
         ok = emit_workflow_event(
             WorkflowEvent.REGISTRATION_RECEIVED,
             recipient=self.recipient,
@@ -74,6 +77,34 @@ class EmailServiceTests(TestCase):
         notification = Notification.objects.get(recipient=self.user)
         self.assertEqual(notification.event, WorkflowEvent.REGISTRATION_RECEIVED)
         self.assertFalse(notification.is_read)
+
+    def test_registration_received_uses_branded_responsive_template(self):
+        ok = emit_workflow_event(
+            WorkflowEvent.REGISTRATION_RECEIVED,
+            recipient=self.recipient,
+            subject="Registration received",
+            message="Original plain-text message.",
+            context={"student_name": "Ada"},
+        )
+
+        self.assertTrue(ok)
+        message = mail.outbox[0]
+        self.assertEqual(message.subject, "[CodeAxis] Registration received")
+        self.assertIn("Hello Ada,", message.body)
+        self.assertIn("We have received your CodeAxis registration.", message.body)
+        self.assertIn("pending administrator activation.", message.body)
+        html_parts = [part for part in message.alternatives if part[1] == "text/html"]
+        self.assertEqual(len(html_parts), 1)
+        html_body = html_parts[0][0]
+        self.assertIn("Registration received", html_body)
+        self.assertIn("Hello Ada,", html_body)
+        self.assertIn("Application", html_body)
+        self.assertIn("Received", html_body)
+        self.assertIn("Account Status", html_body)
+        self.assertIn("Pending Administrator Review", html_body)
+        self.assertIn("Team CodeAxis", html_body)
+        self.assertIn("images/branding/image.png", html_body)
+        self.assertIn("@media only screen and (max-width: 600px)", html_body)
 
     def test_email_rendering_with_template(self):
         EmailTemplate.objects.create(

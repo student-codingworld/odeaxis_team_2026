@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environment
+myenv/
+.venv/
+venv/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Django
+*.log
+db.sqlite3
+staticfiles/
+media/
+!media/.gitkeep
+
+# Backups (Phase 14)
+backups/
+*.dump
+*.dump.gpg
+*.tar.gz
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store

@@ -98,8 +98,22 @@ MISSING_LABELS = {
     "project_approved": "The project has not been approved yet.",
     "examination_passed": "The examination has not been passed yet.",
     "payment_verified": "The payment is not verified yet.",
+    "payment_due": (
+        "No certification payment is due (already paid, refunded or "
+        "not required)."
+    ),
     "no_live_certificate": "A certificate is already issued for this enrollment.",
 }
+
+# Enrollment payment statuses for which a certification payment is still
+# owed (i.e. everything except verified / refunded / not-required).
+PAYMENT_DUE_STATUSES = (
+    Enrollment.PaymentStatus.PENDING,
+    Enrollment.PaymentStatus.SUBMITTED,
+    Enrollment.PaymentStatus.UNDER_REVIEW,
+    Enrollment.PaymentStatus.REJECTED,
+    Enrollment.PaymentStatus.FAILED,
+)
 
 
 def _passed_exam_exists(enrollment) -> bool:
@@ -164,6 +178,95 @@ def eligible_enrollments_queryset():
                 Enrollment.PaymentStatus.VERIFIED,
                 Enrollment.PaymentStatus.NOT_REQUIRED,
             ),
+            student__status=StudentProfile.Status.ACTIVE,
+        )
+        .annotate(
+            has_live_certificate=Exists(live_certificates),
+            has_passed_exam=Exists(passed_attempts),
+            has_approved_project=Exists(approved_projects),
+        )
+        .filter(
+            has_live_certificate=False,
+            has_passed_exam=True,
+            has_approved_project=True,
+        )
+        .select_related("student__user", "batch__program", "batch__campaign")
+        .order_by("-enrollment_date")
+    )
+
+
+def certification_payment_eligibility(
+    enrollment,
+    *,
+    project_approved: bool | None = None,
+    exam_passed: bool | None = None,
+    live_certificate: bool | None = None,
+) -> EligibilityResult:
+    """Pre-payment certification eligibility (payment-notification spec).
+
+    Same rules as :func:`certificate_eligibility` except the payment must
+    still be *due* (not verified/refunded/not-required) - this is the state
+    in which a student qualifies for the certification payment request
+    email, before any payment has been verified.
+
+    The optional keyword overrides let annotated querysets reuse these exact
+    rules without issuing extra queries (see
+    :func:`certification_payment_eligible_queryset`).
+    """
+    missing: list[str] = []
+    student = enrollment.student
+    if student.status != StudentProfile.Status.ACTIVE:
+        missing.append("student_active")
+    if enrollment.status not in (
+        Enrollment.Status.ACTIVE,
+        Enrollment.Status.COMPLETED,
+    ):
+        missing.append("enrollment_confirmed")
+
+    if project_approved is None:
+        project_approved = _approved_project_exists(enrollment)
+    if not project_approved:
+        missing.append("project_approved")
+
+    if exam_passed is None:
+        exam_passed = _passed_exam_exists(enrollment)
+    if not exam_passed:
+        missing.append("examination_passed")
+
+    if enrollment.payment_status not in PAYMENT_DUE_STATUSES:
+        missing.append("payment_due")
+
+    existing: list[Certificate] = []
+    if live_certificate is None:
+        existing = list(
+            Certificate.objects.filter(enrollment=enrollment).select_related(
+                "template"
+            )
+        )
+        live_certificate = any(certificate.is_live for certificate in existing)
+    if live_certificate:
+        missing.append("no_live_certificate")
+
+    return EligibilityResult(
+        eligible=not missing, missing=missing, existing=existing
+    )
+
+
+def certification_payment_eligible_queryset():
+    """ORM query for enrollments that qualify for a payment request email."""
+    passed_attempts = ExamAttempt.objects.filter(
+        assignment__enrollment=OuterRef("pk"), passed=True
+    )
+    approved_projects = ProjectAllocation.objects.filter(
+        enrollment=OuterRef("pk"), status=ProjectAllocation.Status.APPROVED
+    )
+    live_certificates = Certificate.objects.filter(
+        enrollment=OuterRef("pk"), status__in=LIVE_STATUSES
+    )
+    return (
+        Enrollment.objects.filter(
+            status__in=(Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED),
+            payment_status__in=PAYMENT_DUE_STATUSES,
             student__status=StudentProfile.Status.ACTIVE,
         )
         .annotate(
@@ -286,7 +389,7 @@ def issue_certificate(
         )
 
     program = enrollment.batch.program
-    certificate = Certificate.objects.create(
+    certificate = Certificate(
         enrollment=enrollment,
         template=template,
         certificate_number=next_certificate_number(program.program_code),
@@ -301,7 +404,8 @@ def issue_certificate(
         issued_by=actor,
     )
 
-    # Fill derived snapshots that need the certificate row (project/score).
+    # Render before writing files or creating the database row. A failed
+    # renderer therefore cannot leave a partial certificate issuance behind.
     context = build_placeholder_context(enrollment, certificate=certificate, request=request)
     certificate.project_name_snapshot = context.get("project_name", "")
     score = context.get("score", "")
@@ -314,10 +418,37 @@ def issue_certificate(
         template=template, context=context
     )
     stem = certificate.certificate_number
-    certificate.pdf_file.save(f"{stem}.pdf", ContentFile(pdf_bytes), save=False)
-    certificate.jpg_file.save(f"{stem}.jpg", ContentFile(jpg_bytes), save=False)
-    certificate.qr_code.save(f"{stem}-qr.png", ContentFile(qr_bytes), save=False)
-    certificate.save()
+    stored_files = []
+    try:
+        certificate.save(force_insert=True)
+        for field_name, filename, content in (
+            ("pdf_file", f"{stem}.pdf", pdf_bytes),
+            ("jpg_file", f"{stem}.jpg", jpg_bytes),
+            ("qr_code", f"{stem}-qr.png", qr_bytes),
+        ):
+            file_field = getattr(certificate, field_name)
+            file_field.save(filename, ContentFile(content), save=False)
+            stored_files.append((file_field.storage, file_field.name))
+        certificate.save(
+            update_fields=[
+                "pdf_file",
+                "jpg_file",
+                "qr_code",
+                "project_name_snapshot",
+                "score_snapshot",
+                "updated_at",
+            ]
+        )
+    except Exception:
+        for storage, filename in stored_files:
+            try:
+                storage.delete(filename)
+            except Exception:
+                logger.exception(
+                    "Failed to clean up incomplete certificate file %s.",
+                    filename,
+                )
+        raise
 
     enrollment.certificate_status = "ISSUED"
     enrollment.save(update_fields=["certificate_status", "updated_at"])
@@ -567,8 +698,8 @@ def transition_template(
     return template
 
 
-def render_template_preview(template: CertificateTemplate) -> bytes:
-    """Render a demo JPG for a template (no certificate record created)."""
+def _template_preview_context() -> dict:
+    """Sample student details shared by JPG and PDF template previews."""
     demo_context = {
         "student_name": "Sample Student",
         "college_name": "Sample University",
@@ -585,17 +716,22 @@ def render_template_preview(template: CertificateTemplate) -> bytes:
         "certificate_number": "CA-2026-DEMO-00001",
         "verification_url": "https://example.com/verify-certificate/?code=demo",
     }
-    from .rendering import make_qr_png_bytes, render_certificate_image
+    return demo_context
 
-    qr_bytes = make_qr_png_bytes(demo_context["verification_url"])
-    image = render_certificate_image(
-        template=template, context=demo_context, qr_png_bytes=qr_bytes
+
+def render_template_preview_files(template: CertificateTemplate) -> tuple[bytes, bytes]:
+    """Return a sample PDF and its matching JPG without issuing a certificate."""
+    pdf_bytes, jpg_bytes, _qr_bytes = render_certificate_files(
+        template=template,
+        context=_template_preview_context(),
     )
-    from io import BytesIO
+    return pdf_bytes, jpg_bytes
 
-    buffer = BytesIO()
-    image.convert("RGB").save(buffer, format="JPEG", quality=85)
-    return buffer.getvalue()
+
+def render_template_preview(template: CertificateTemplate) -> bytes:
+    """Render the existing demo-JPG preview route without issuing a certificate."""
+    _pdf_bytes, jpg_bytes = render_template_preview_files(template)
+    return jpg_bytes
 
 
 # Re-export for templates/views.
@@ -610,5 +746,6 @@ __all__ = [
     "render_template_preview",
     "revoke_certificate",
     "transition_template",
+    "render_template_preview_files",
     "resolve_placeholders",
 ]

@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+
+{% block title %}Internship campaigns{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* Campaign pricing presentation - display-only enhancement. */
+
+  .campaign-card {
+    border: 1px solid rgba(96, 165, 250, 0.14);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  }
+  .campaign-card:hover,
+  .campaign-card:focus-within {
+    transform: translateY(-4px);
+    border-color: rgba(245, 166, 35, 0.45);
+    box-shadow: 0 1rem 2rem rgba(4, 10, 22, 0.45);
+  }
+
+  .campaign-pricing {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-bottom: 1rem;
+    padding: 0.75rem 0.9rem;
+    background: linear-gradient(135deg, rgba(29, 78, 216, 0.18), rgba(96, 165, 250, 0.06));
+    border: 1px solid rgba(96, 165, 250, 0.22);
+    border-radius: 0.65rem;
+  }
+  .campaign-pricing [hidden] {
+    display: none !important;
+  }
+  .campaign-pricing:empty {
+    display: block;
+    min-height: 2.4rem;
+  }
+  .campaign-pricing:empty::before {
+    content: "Price to be announced";
+    color: #aebbd0;
+    font-size: 0.85rem;
+  }
+
+  .price-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .price-block + .price-block {
+    padding-top: 0.6rem;
+    border-top: 1px dashed rgba(96, 165, 250, 0.3);
+  }
+  .price-batch {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ca-light-blue);
+  }
+
+  .price-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.55rem;
+  }
+  .price-current {
+    font-size: clamp(1.5rem, 1.15rem + 1.2vw, 2rem);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ca-gold);
+    transition: text-shadow 0.22s ease;
+  }
+  .campaign-card:hover .price-current {
+    text-shadow: 0 0 18px rgba(245, 166, 35, 0.45);
+  }
+  .price-currency {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.65);
+  }
+  .price-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--ca-gold), var(--ca-orange));
+    color: var(--ca-navy);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(245, 166, 35, 0.35);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+  .campaign-card:hover .price-badge {
+    transform: translateY(-1px) scale(1.05);
+    box-shadow: 0 4px 12px rgba(245, 166, 35, 0.5);
+  }
+  .price-row-sub {
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .price-original {
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 0.95rem;
+    text-decoration-color: rgba(255, 255, 255, 0.4);
+    text-decoration-thickness: 1.5px;
+  }
+  .price-savings {
+    color: var(--ca-light-blue);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .price-free {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #4ade80;
+  }
+
+  @media (max-width: 575.98px) {
+    .campaign-pricing {
+      padding: 0.65rem 0.75rem;
+    }
+    .price-row {
+      gap: 0.3rem 0.45rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .campaign-card,
+    .price-current,
+    .price-badge {
+      transition: none;
+    }
+    .campaign-card:hover,
+    .campaign-card:hover .price-badge {
+      transform: none;
+    }
+  }
+
+  @media print {
+    .campaign-pricing {
+      background: none;
+      border-color: #999;
+    }
+    .price-current,
+    .price-free {
+      color: #111 !important;
+      text-shadow: none !important;
+    }
+    .price-original {
+      color: #555 !important;
+    }
+    .price-savings {
+      color: #1d4ed8 !important;
+    }
+    .price-badge {
+      background: none !important;
+      color: #111 !important;
+      box-shadow: none !important;
+      border: 1px solid #999;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <h1 class="h3 mb-1">Internship campaigns</h1>
+    <p class="text-white-50 mb-4">Open CodeAxis internship campaigns. Every campaign is configured and priced by our offer team.</p>
+
+    <div class="row g-4">
+      {% for campaign in campaigns %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card border-0 shadow-sm h-100 campaign-card">
+          {% if campaign.banner_image %}
+          <img src="{% url 'campaigns:banner' campaign.pk %}" class="card-img-top" alt="{{ campaign.name }}">
+          {% endif %}
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <h2 class="h6 mb-0">{{ campaign.name }}</h2>
+              <span class="badge text-bg-primary">{{ campaign.get_campaign_type_display }}</span>
+            </div>
+            <p class="small text-white-50">Displays until {{ campaign.display_end|date:"d M Y" }}</p>
+            <p class="small flex-grow-1">{{ campaign.short_description|truncatechars:140 }}</p>
+            {% if campaign.registration_paused %}
+            <span class="badge text-bg-warning align-self-start mb-2">Registration paused</span>
+            {% endif %}
+            {% with batch_count=campaign.batches.all|length %}<div class="campaign-pricing" role="group" aria-label="Campaign pricing">{% for batch in campaign.batches.all %}{% if batch.is_active %}
+              {% for price in batch.prices.all %}{% if price.is_active %}
+              <div class="price-block{% if price.is_free %} is-free{% endif %}">
+                {% if batch_count > 1 %}<span class="price-batch">{{ batch.name }}</span>{% endif %}
+                {% if price.is_free %}
+                <div class="price-row">
+                  <span class="price-free"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> Free</span>
+                </div>
+                {% else %}
+                <div class="price-row">
+                  <span class="price-current">{{ price.base_price }}</span>
+                  <span class="price-currency">{{ price.currency }}</span>
+                  <span class="price-badge" hidden></span>
+                </div>
+                {% if price.base_price < price.original_price %}
+                <div class="price-row price-row-sub">
+                  <s class="price-original">{{ price.original_price }}</s>
+                  <span class="price-savings"></span>
+                </div>
+                {% endif %}
+                {% endif %}
+              </div>
+              {% endif %}{% endfor %}{% endif %}{% endfor %}</div>{% endwith %}
+            <a href="{% url 'campaigns:public_detail' slug=campaign.slug %}" class="btn btn-accent btn-sm mt-auto">View campaign</a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12">
+        <div class="alert alert-secondary" role="status">No campaigns are open right now. Please check back soon.</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    "use strict";
+
+    function round2(value) {
+      return Math.round((value + Number.EPSILON) * 100) / 100;
+    }
+    function plainAmount(value) {
+      return String(round2(value));
+    }
+    function money(value, currency) {
+      return currency === "INR"
+        ? "\u20B9" + plainAmount(value)
+        : plainAmount(value) + " " + currency;
+    }
+
+    document.querySelectorAll(".campaign-pricing").forEach(function (box) {
+      box.querySelectorAll(".price-block").forEach(function (block) {
+        var currentEl = block.querySelector(".price-current");
+        if (!currentEl) return;
+
+        var originalEl = block.querySelector(".price-original");
+        var currencyEl = block.querySelector(".price-currency");
+        var badgeEl = block.querySelector(".price-badge");
+        var savingsEl = block.querySelector(".price-savings");
+        var currency = currencyEl ? currencyEl.textContent.trim() : "";
+        var current = parseFloat(currentEl.textContent);
+        var original = originalEl ? parseFloat(originalEl.textContent) : NaN;
+
+        if (!isFinite(current)) return;
+
+        currentEl.textContent = money(current, currency);
+        if (currencyEl) currencyEl.hidden = true;
+
+        if (isFinite(original) && original > current) {
+          var savings = round2(original - current);
+          var percent = Math.round((savings / original) * 100);
+          if (originalEl) originalEl.textContent = money(original, currency);
+          if (savingsEl) savingsEl.textContent = "Save " + money(savings, currency);
+          if (badgeEl && percent > 0) {
+            badgeEl.textContent = percent + "% OFF";
+            badgeEl.hidden = false;
+          }
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

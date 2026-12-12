@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}Backup &amp; Recovery | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Backup &amp; Recovery</h1>
+        <p class="text-white-50 mb-0">PostgreSQL and application-file backups, offsite synchronization, retention and disaster recovery.</p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        {% if backup_enabled %}
+        <form method="post" action="{% url 'backup_management:backup_now' %}" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="kind" value="DATABASE">
+          <button type="submit" class="btn btn-accent">
+            <i class="bi bi-database-add me-1" aria-hidden="true"></i>Backup Now
+          </button>
+        </form>
+        <form method="post" action="{% url 'backup_management:backup_now' %}" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="kind" value="MEDIA">
+          <button type="submit" class="btn btn-outline-light">
+            <i class="bi bi-folder-archive me-1" aria-hidden="true"></i>Backup media
+          </button>
+        </form>
+        {% else %}
+        <span class="badge text-bg-warning">Backups disabled by configuration</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {# ---- Health banner ---- #}
+    <div class="alert {% if health == 'critical' %}alert-danger{% elif health == 'warning' %}alert-warning{% else %}alert-success{% endif %} d-flex align-items-center gap-2" role="status">
+      <i class="bi {% if health == 'critical' %}bi-exclamation-octagon-fill{% elif health == 'warning' %}bi-exclamation-triangle-fill{% else %}bi-shield-check{% endif %} fs-4" aria-hidden="true"></i>
+      <div>
+        <strong>Overall backup health:
+          {% if health == 'critical' %}Critical{% elif health == 'warning' %}Attention needed{% else %}Healthy{% endif %}</strong>
+        <div class="small">
+          Next scheduled run: {{ next_run.daily|date:"d M Y, H:i" }} ({{ next_run.timezone }}, daily {{ next_run.daily_time }})
+        </div>
+      </div>
+    </div>
+
+    {# ---- Summary cards ---- #}
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small">Latest successful backup</div>
+            <div class="fs-5 fw-semibold">{% if last_success %}{{ last_success.size_display }}{% else %}—{% endif %}</div>
+            <div class="small text-white-50">
+              {% if last_success %}
+                {{ last_success.completed_at|date:"d M Y, H:i" }} · {{ last_success.get_backup_type_display }}
+              {% else %}No completed backups yet{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small">Last external transfer</div>
+            <div class="fs-5 fw-semibold">{% if last_transfer %}{{ last_transfer.destination.name }}{% else %}—{% endif %}</div>
+            <div class="small text-white-50">
+              {% if last_transfer %}{{ last_transfer.verified_at|date:"d M Y, H:i" }} · verified{% else %}No verified transfers yet{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small">Pending transfers</div>
+            <div class="fs-5 fw-semibold {% if pending_transfers %}text-warning{% endif %}">{{ pending_transfers }}</div>
+            <div class="small text-white-50">{{ failed_transfers }} failed · {{ verified_copies }} verified copies</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small">Registered devices</div>
+            <div class="fs-5 fw-semibold">{{ fleet.online }}/{{ fleet.total }} online</div>
+            <div class="small text-white-50">{{ fleet.enabled }} enabled destination{{ fleet.enabled|pluralize }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small">Failed backup jobs</div>
+            <div class="fs-5 fw-semibold {% if failed_jobs %}text-danger{% endif %}">{{ failed_jobs }}</div>
+            <div class="small text-white-50">{{ completed_count }} of {{ total_backups }} completed</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small">Backup storage</div>
+            <div class="fs-5 fw-semibold {% if storage.low %}text-warning{% endif %}">{{ storage.backup_bytes|filesizeformat }}</div>
+            <div class="small text-white-50">Disk {{ storage.used_percent }}% used{% if storage.low %} — low space!{% endif %}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small">Protected backups</div>
+            <div class="fs-5 fw-semibold">{{ protected_count }}</div>
+            <div class="small text-white-50">Never auto-expire</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small">Open alerts</div>
+            <div class="fs-5 fw-semibold {% if open_alert_count %}text-warning{% endif %}">{{ open_alert_count }}</div>
+            <div class="small"><a href="{% url 'backup_management:alerts_list' %}" class="link-light">View alerts &rarr;</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ---- Quick actions ---- #}
+    <div class="row g-3 mb-4">
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body d-flex flex-wrap gap-2">
+            <a href="{% url 'backup_management:backup_history' %}" class="btn btn-outline-light btn-sm"><i class="bi bi-clock-history me-1"></i>Backup history</a>
+            <a href="{% url 'backup_management:destination_list' %}" class="btn btn-outline-light btn-sm"><i class="bi bi-hdd-rack me-1"></i>Manage destinations</a>
+            <a href="{% url 'backup_management:retention_settings' %}" class="btn btn-outline-light btn-sm"><i class="bi bi-sliders me-1"></i>Retention</a>
+            <a href="{% url 'backup_management:protected_backups' %}" class="btn btn-outline-light btn-sm"><i class="bi bi-shield-lock me-1"></i>Protected backups</a>
+            <a href="{% url 'backup_management:recovery_center' %}" class="btn btn-outline-light btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Recovery Center</a>
+            <a href="{% url 'backup_management:alerts_list' %}" class="btn btn-outline-light btn-sm"><i class="bi bi-bell me-1"></i>Alerts</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      {# ---- Recent backups ---- #}
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Recent backups</span>
+            <a href="{% url 'backup_management:backup_history' %}" class="small link-light">Full history &rarr;</a>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-dark table-sm table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Backup ID</th><th>Type</th><th>Created</th><th>Size</th><th>Status</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for record in recent_backups %}
+                <tr>
+                  <td class="text-nowrap">{{ record.backup_id }}</td>
+                  <td>{{ record.get_backup_type_display }} <span class="text-white-50 small">({{ record.get_content_kind_display|truncatechars:12 }})</span></td>
+                  <td class="text-nowrap">{{ record.created_at|date:"d M, H:i" }}</td>
+                  <td>{{ record.size_display }}</td>
+                  <td>
+                    {% if record.creation_status == "COMPLETED" %}
+                    <span class="badge text-bg-success">{{ record.get_creation_status_display }}</span>
+                    {% elif record.creation_status == "FAILED" %}
+                    <span class="badge text-bg-danger">{{ record.get_creation_status_display }}</span>
+                    {% else %}
+                    <span class="badge text-bg-secondary">{{ record.get_creation_status_display }}</span>
+                    {% endif %}
+                    {% if record.is_protected %}<span class="badge text-bg-info">Protected</span>{% endif %}
+                  </td>
+                  <td><a href="{% url 'backup_management:backup_details' record.pk %}" class="btn btn-sm btn-outline-light">Details</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-white-50">No backups yet. Use “Backup Now” to create the first one.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {# ---- Alerts + encryption + Google Drive ---- #}
+      <div class="col-lg-4">
+        {# Compact Google Drive monitor - local metadata only (no API calls). #}
+        {% if gdrive %}
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i>Google Drive</span>
+            {% if gdrive.enabled %}<span class="badge text-bg-success">Enabled</span>
+            {% elif gdrive.exists %}<span class="badge text-bg-secondary">Disabled</span>
+            {% endif %}
+          </div>
+          <div class="card-body small">
+            {% if not gdrive.exists %}
+              <div class="text-white-50 mb-2">Optional second destination not set up yet.</div>
+              <a href="{% url 'backup_management:destination_list' %}#google-drive-panel" class="link-light">Configure Google Drive &rarr;</a>
+            {% else %}
+              <div class="d-flex flex-wrap gap-2 mb-2">
+                {% if gdrive.connected %}<span class="badge text-bg-success">Connected</span>
+                {% else %}<span class="badge text-bg-warning text-dark">Not connected</span>{% endif %}
+                <span class="badge text-bg-secondary">{{ gdrive.pending }} pending</span>
+                <span class="badge text-bg-secondary">{{ gdrive.verified }} verified</span>
+                {% if gdrive.failed %}<span class="badge text-bg-danger">{{ gdrive.failed }} failed</span>{% endif %}
+              </div>
+              <div class="text-white-50">
+                {% if gdrive.account_email %}{{ gdrive.account_email }}{% else %}No account connected{% endif %}
+                {% if gdrive.folder_name %} &middot; {{ gdrive.folder_name }}{% endif %}
+              </div>
+              <div class="text-white-50 mt-1">
+                {% if gdrive.last_success %}
+                  Last upload: {{ gdrive.last_success.verified_at|date:"d M, H:i" }}
+                {% else %}No uploads yet{% endif %}
+                {% if gdrive.last_failed %}
+                  &middot; last failure: {{ gdrive.last_failed.updated_at|date:"d M, H:i" }}
+                {% endif %}
+              </div>
+              <a href="{% url 'backup_management:destination_list' %}#google-drive-panel" class="small link-light d-inline-block mt-2">Manage &rarr;</a>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-header bg-transparent fw-semibold">Open alerts</div>
+          <ul class="list-group list-group-flush">
+            {% for alert in open_alerts %}
+            <li class="list-group-item bg-transparent text-white border-secondary d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <span class="badge {% if alert.severity == 'CRITICAL' %}text-bg-danger{% elif alert.severity == 'WARNING' %}text-bg-warning text-dark{% else %}text-bg-secondary{% endif %}">{{ alert.severity }}</span>
+                <div class="small">{{ alert.message|truncatechars:110 }}</div>
+                <div class="small text-white-50">{{ alert.created_at|date:"d M, H:i" }}</div>
+              </div>
+              <form method="post" action="{% url 'backup_management:alert_resolve' alert.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-light" title="Resolve alert">✓</button>
+              </form>
+            </li>
+            {% empty %}
+            <li class="list-group-item bg-transparent text-white-50 border-secondary">No open alerts.</li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent fw-semibold">Encryption</div>
+          <div class="card-body small">
+            {% if encryption.enabled %}
+            <div><span class="badge text-bg-success">Enabled</span> {{ encryption.method }}</div>
+            <div class="text-white-50 mt-1">Key reference: {{ encryption.key_reference }}</div>
+            <div class="text-white-50">Key file configured: {% if encryption.key_file_configured %}yes{% else %}<span class="text-warning">no</span>{% endif %}</div>
+            {% else %}
+            <div><span class="badge text-bg-warning text-dark">Disabled</span> Backups are stored unencrypted (development default). Enable encryption for production.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

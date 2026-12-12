@@ -96,9 +96,9 @@
             <h2 class="h6 text-uppercase text-primary">Actions</h2>
             {% if certificate.status == "VALID" %}
             <form method="post" action="{% url 'certificates:certificate_reissue' pk=certificate.pk %}" class="mb-3"
-                  data-confirm="Reissue this certificate? The current file will be replaced.">
+                  data-confirm="Create a replacement certificate? This certificate and its files will remain as a historical record.">
               {% csrf_token %}
-              <button type="submit" class="btn btn-outline-light btn-sm">Reissue (replaces this certificate)</button>
+              <button type="submit" class="btn btn-outline-light btn-sm">Reissue certificate</button>
             </form>
             <form method="post" action="{% url 'certificates:certificate_revoke' pk=certificate.pk %}" novalidate
                   data-confirm="Revoke this certificate? It will show as REVOKED on the public verifier.">
@@ -113,7 +113,7 @@
             </form>
             {% elif certificate.status == "REVOKED" %}
             <form method="post" action="{% url 'certificates:certificate_reissue' pk=certificate.pk %}"
-                  data-confirm="Issue a replacement certificate? The current file will be replaced.">
+                  data-confirm="Issue a replacement certificate? The revoked certificate and its files will remain as a historical record.">
               {% csrf_token %}
               <button type="submit" class="btn btn-accent btn-sm">Reissue a replacement</button>
             </form>

@@ -119,9 +119,9 @@ def register_ambassador(
 ):
     """Create a STUDENT-role user plus a PENDING AmbassadorProfile.
 
-    Category is assigned server-side: "No" -> Student Ambassador;
-    "Yes" + verified certificate -> Other Ambassador; "Yes" + failed
-    verification -> left blank with needs_manual_review=True.
+    Category is assigned server-side from the applicant's answer: "Yes" ->
+    Student Ambassador and "No" -> Other Ambassador. Certificate verification
+    remains server-side and inconclusive results require manual review.
     """
     from django.contrib.auth import get_user_model
 
@@ -150,19 +150,19 @@ def register_ambassador(
                 raise ValueError(f"A {label} is required when Bank Account is selected.")
 
     verified_certificate = None
-    category = ""
+    category = (
+        AmbassadorCategory.STUDENT
+        if has_qualifying_certificate
+        else AmbassadorCategory.OTHER
+    )
     needs_manual_review = False
     if has_qualifying_certificate:
         verified_certificate, error = _verify_qualifying_certificate(
             certificate_number=claimed_certificate_number,
             email=email,
         )
-        if verified_certificate is not None:
-            category = AmbassadorCategory.OTHER
-        else:
+        if verified_certificate is None:
             needs_manual_review = True
-    else:
-        category = AmbassadorCategory.STUDENT
 
     with transaction.atomic():
         if existing_user is not None:

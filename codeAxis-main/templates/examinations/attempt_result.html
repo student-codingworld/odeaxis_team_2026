@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Exam result{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ assignment.template.title }}</h1>
+        <p class="text-white-50 mb-0">Attempt {{ attempt.attempt_number }}</p>
+      </div>
+      <a href="{% url 'examinations:my_exam_detail' pk=assignment.pk %}" class="btn btn-outline-light btn-sm">&larr; Back to exam</a>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body text-center">
+            <div class="small text-white-50 text-uppercase">Score</div>
+            <div class="fs-3 fw-bold">{{ attempt.marks_obtained }} / {{ attempt.total_marks }}</div>
+            <div class="small text-white-50">{{ attempt.percentage }}%</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body text-center">
+            <div class="small text-white-50 text-uppercase">Result</div>
+            {% if attempt.passed %}
+            <div class="fs-4 fw-bold text-success">Passed</div>
+            {% else %}
+            <div class="fs-4 fw-bold text-danger">Not passed</div>
+            {% endif %}
+            <div class="small text-white-50">Pass mark {{ assignment.template.passing_percentage }}%</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body text-center">
+            <div class="small text-white-50 text-uppercase">Status</div>
+            <div class="fs-5 fw-bold">{{ attempt.get_status_display }}</div>
+            {% if attempt.submitted_at %}
+            <div class="small text-white-50">{{ attempt.submitted_at|date:"d M Y H:i" }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if rows %}
+    <h2 class="h6 text-uppercase text-primary">Review - correct answers are shown below</h2>
+    {% for row in rows %}
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h3 class="h6 mb-0">Q{{ forloop.counter }}. {{ row.question.question_text }}</h3>
+          {% if row.is_correct %}
+          <span class="badge text-bg-success">Correct</span>
+          {% else %}
+          <span class="badge text-bg-danger">Incorrect</span>
+          {% endif %}
+        </div>
+        <ul class="list-unstyled small mb-2">
+          {% for option in row.options %}
+          <li>
+            {% if option.is_correct %}<strong class="text-success">&#10003;</strong>{% endif %}
+            {% if row.selected_option and option.pk == row.selected_option.pk %}<span class="badge text-bg-info">Your answer</span>{% endif %}
+            {{ option.option_text }}
+          </li>
+          {% endfor %}
+        </ul>
+        {% if row.question.explanation %}
+        <p class="small text-white-50 mb-0"><span class="text-white">Explanation:</span> {{ row.question.explanation }}</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center text-white-50 py-4">
+        <p class="mb-0">This attempt is {{ attempt.get_status_display|lower }}. Results appear here once it has been graded.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

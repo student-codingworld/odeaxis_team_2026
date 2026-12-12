@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}AI Tools for Students{% endblock %}
+
+{% block extra_head %}
+<meta name="description" content="{{ meta_description }}">
+<link rel="canonical" href="{{ request.build_absolute_uri }}">
+<link rel="stylesheet" href="{% static 'ai_tools/ai_tools.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <h1 class="h2 mb-2">AI Tools for Students</h1>
+    <p class="text-white-50 mb-4" style="max-width: 48rem;">
+      Explore free tools to improve your resume, plan your career, prepare
+      for internships, and calculate academic results.
+    </p>
+
+    <div class="row g-4">
+      {% for tool in tools %}
+      <div class="col-md-6 col-lg-4">
+        <article class="card h-100 shadow-sm ai-tool-card">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="ai-tool-icon" aria-hidden="true"><i class="bi {{ tool.icon }}"></i></span>
+              <h2 class="h5 card-title mb-0">{{ tool.name }}</h2>
+            </div>
+            <p class="card-text small text-muted flex-grow-1">{{ tool.description }}</p>
+            <p class="card-text small mb-2">
+              <i class="bi bi-star-fill text-warning me-1" aria-hidden="true"></i>
+              <strong>Benefit:</strong> {{ tool.benefit }}
+            </p>
+            <div class="d-flex align-items-center justify-content-between mt-auto">
+              <span class="badge text-bg-success">{{ tool.availability }}</span>
+              <a class="btn btn-accent btn-sm" href="{{ tool.url }}">
+                Open tool <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+      {% empty %}
+      <div class="col-12">
+        <div class="alert alert-info" role="status">
+          No tools are available right now. Please check back soon.
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

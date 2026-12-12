@@ -1,0 +1,14 @@
+[Unit]
+Description=Run the CodeAxis Backup Synchronization Agent every 5 minutes
+Documentation=file:///opt/codeaxis-backup-agent/README.md
+
+[Timer]
+# Matches CODEAXIS_BACKUP_AGENT_INTERVAL / config interval_seconds (300s).
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Persistent=true
+Unit=codeaxis-backup-agent.service
+
+[Install]
+WantedBy=timers.target

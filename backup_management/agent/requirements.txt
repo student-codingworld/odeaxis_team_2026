@@ -1,0 +1,3 @@
+# CodeAxis Backup Agent dependencies (agent host only - NOT the Django server)
+paramiko>=3.4,<5
+PyYAML>=6.0,<7

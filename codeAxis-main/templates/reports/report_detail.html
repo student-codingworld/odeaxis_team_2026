@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}{{ definition.title }} | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ definition.title }}</h1>
+        <p class="text-white-50 mb-0">{{ definition.description }}</p>
+      </div>
+      <a href="{% url 'reports:menu' %}" class="btn btn-outline-light btn-sm">&larr; All reports</a>
+    </div>
+
+    <form method="get" class="row g-2 mb-4 align-items-end">
+      {% if filter_labels.date_from %}
+      <div class="col-md-3">
+        <label for="id_date_from" class="form-label small text-white-50 mb-1">{{ filter_labels.date_from }}</label>
+        <input type="date" id="id_date_from" name="date_from" value="{{ request.GET.date_from }}" class="form-control">
+      </div>
+      {% endif %}
+      {% if filter_labels.date_to %}
+      <div class="col-md-3">
+        <label for="id_date_to" class="form-label small text-white-50 mb-1">{{ filter_labels.date_to }}</label>
+        <input type="date" id="id_date_to" name="date_to" value="{{ request.GET.date_to }}" class="form-control">
+      </div>
+      {% endif %}
+      {% if filter_labels.program %}
+      <div class="col-md-3">
+        <label for="id_program" class="form-label small text-white-50 mb-1">Program</label>
+        <select id="id_program" name="program" class="form-select">
+          <option value="">All programs</option>
+          {% for choice in program_choices %}
+          <option value="{{ choice.pk }}" {% if filters.program == choice.pk %}selected{% endif %}>{{ choice.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% if filter_labels.campaign %}
+      <div class="col-md-3">
+        <label for="id_campaign" class="form-label small text-white-50 mb-1">Campaign</label>
+        <select id="id_campaign" name="campaign" class="form-select">
+          <option value="">All campaigns</option>
+          {% for choice in campaign_choices %}
+          <option value="{{ choice.pk }}" {% if filters.campaign == choice.pk %}selected{% endif %}>{{ choice.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% if filter_labels.batch %}
+      <div class="col-md-3">
+        <label for="id_batch" class="form-label small text-white-50 mb-1">Batch</label>
+        <select id="id_batch" name="batch" class="form-select">
+          <option value="">All batches</option>
+          {% for choice in batch_choices %}
+          <option value="{{ choice.pk }}" {% if filters.batch == choice.pk %}selected{% endif %}>{{ choice.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% if filter_labels.status %}
+      <div class="col-md-3">
+        <label for="id_status" class="form-label small text-white-50 mb-1">Status</label>
+        <select id="id_status" name="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for value, label in definition.status_choices %}
+          <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100">Apply filters</button>
+      </div>
+    </form>
+
+    <div class="row g-2 mb-4">
+      {% for label, value in summary %}
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body py-2 px-3">
+            <div class="small text-uppercase">{{ label }}</div>
+            <div class="h5 fw-bold text-primary mb-0">{{ value|default_if_none:"—" }}</div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 no-print">
+      <a href="{% url 'reports:report_export' definition.key %}?{{ request.GET.urlencode }}" class="btn btn-accent btn-sm">
+        <i class="bi bi-download me-1" aria-hidden="true"></i>Export CSV
+      </a>
+      <a href="{% url 'reports:report_print' definition.key %}?{{ request.GET.urlencode }}" class="btn btn-outline-light btn-sm">
+        <i class="bi bi-printer me-1" aria-hidden="true"></i>Print view
+      </a>
+      <span class="text-white-50 small">{{ row_count }} row{{ row_count|pluralize }}</span>
+    </div>
+
+    <div class="row g-3 mb-4 no-print">
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <h2 class="h6">Save this filter set</h2>
+            <form method="post" action="{% url 'reports:save_filter' definition.key %}" class="d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="params" value="{{ request.GET.urlencode }}">
+              <input type="text" name="name" maxlength="100" required class="form-control"
+                     placeholder="e.g. Active batches this month" aria-label="Filter name">
+              <button type="submit" class="btn btn-primary btn-sm text-nowrap">Save</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% if saved_filters %}
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <h2 class="h6">Your saved filters</h2>
+            <ul class="list-unstyled mb-0 small">
+              {% for item in saved_filters %}
+              <li class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                <a href="{% url 'reports:report_detail' item.report_key %}?{{ item.querystring }}" class="">
+                  {{ item.name }} <span class="">({{ item.querystring|default:"all data" }})</span>
+                </a>
+                <form method="post" action="{% url 'reports:saved_filter_delete' item.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Delete this saved filter?">Delete</button>
+                </form>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if rows %}
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              {% for header in headers %}
+              <th>{{ header }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              {% for cell in row %}
+              <td>{{ cell|default_if_none:"—" }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">No data matches the selected filters.</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

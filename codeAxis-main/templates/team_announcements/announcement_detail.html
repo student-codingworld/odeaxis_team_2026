@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}{{ announcement.title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .announcement-preview-box {
+    background: linear-gradient(135deg, #0a1a33 0%, #12294a 100%);
+    border: 1px solid rgba(245, 166, 35, 0.35);
+    border-radius: .75rem;
+    overflow: hidden;
+  }
+  .announcement-preview-box img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: cover;
+    display: block;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ announcement.title }}</h1>
+        <p class="text-white-50 mb-0">
+          <span class="badge text-bg-primary">{{ announcement.occasion }}</span>
+          <span class="badge text-bg-info">{{ announcement.get_display_style_display }}</span>
+          {% if announcement.status == "ACTIVE" %}
+          <span class="badge text-bg-success">{{ announcement.get_status_display }}</span>
+          {% elif announcement.status == "SCHEDULED" %}
+          <span class="badge text-bg-warning">{{ announcement.get_status_display }}</span>
+          {% elif announcement.status == "DRAFT" %}
+          <span class="badge text-bg-secondary">{{ announcement.get_status_display }}</span>
+          {% else %}
+          <span class="badge text-bg-danger">{{ announcement.get_status_display }}</span>
+          {% endif %}
+        </p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'team_announcements:list' %}" class="btn btn-outline-light btn-sm">&larr; All announcements</a>
+        <a href="{% url 'team_announcements:update' announcement.pk %}" class="btn btn-accent btn-sm">
+          <i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit
+        </a>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Preview</h2>
+            <div class="announcement-preview-box">
+              {% if announcement.image %}
+              <img src="{% url 'team_announcements:image' announcement.pk %}"
+                   alt="Banner for {{ announcement.title }}" loading="lazy">
+              {% endif %}
+              <div class="p-3">
+                <div class="small text-accent mb-1">{{ announcement.occasion }}</div>
+                <div class="fw-semibold mb-1">{{ announcement.title }}</div>
+                {% if announcement.subtitle %}
+                <div class="small text-white-50 mb-2">{{ announcement.subtitle }}</div>
+                {% endif %}
+                <div class="small" style="white-space:pre-wrap;">{{ announcement.message }}</div>
+                {% if announcement.cta_text %}
+                <a href="{{ announcement.cta_url|default:'#' }}" class="btn btn-accent btn-sm mt-3"
+                   {% if announcement.cta_url %}target="_blank" rel="noopener noreferrer"{% else %}aria-disabled="true" tabindex="-1"{% endif %}>
+                  {{ announcement.cta_text }}
+                </a>
+                {% endif %}
+              </div>
+            </div>
+            <p class="form-text mt-2 mb-0">
+              This is how recipients will see the announcement while it is active.
+            </p>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Full message</h2>
+            <div class="text-break" style="white-space:pre-wrap;">{{ announcement.message }}</div>
+            {% if announcement.internal_notes %}
+            <hr class="border-secondary">
+            <h3 class="h6 text-warning">Internal notes (not shown to recipients)</h3>
+            <p class="small mb-0" style="white-space:pre-wrap;">{{ announcement.internal_notes }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Details</h2>
+            <dl class="row small mb-0">
+              <dt class="col-sm-5">Starts</dt>
+              <dd class="col-sm-7">{{ announcement.start_at|date:"Y-m-d H:i T" }}</dd>
+              <dt class="col-sm-5">Expires</dt>
+              <dd class="col-sm-7">{{ announcement.expires_at|date:"Y-m-d H:i T" }}</dd>
+              <dt class="col-sm-5">Priority</dt>
+              <dd class="col-sm-7">{{ announcement.priority }}</dd>
+              <dt class="col-sm-5">Dismissible</dt>
+              <dd class="col-sm-7">{{ announcement.is_dismissible|yesno:"Yes,No" }}</dd>
+              <dt class="col-sm-5">Created by</dt>
+              <dd class="col-sm-7">{{ announcement.created_by|default:"—" }}</dd>
+              <dt class="col-sm-5">Created</dt>
+              <dd class="col-sm-7">{{ announcement.created_at|date:"Y-m-d H:i" }}</dd>
+              <dt class="col-sm-5">Updated</dt>
+              <dd class="col-sm-7">{{ announcement.updated_at|date:"Y-m-d H:i" }}</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Recipients</h2>
+            <p class="small mb-2">
+              Mode: <strong>{{ announcement.get_targeting_mode_display }}</strong><br>
+              Roles: {% if target_role_labels %}{{ target_role_labels|join:", " }}{% else %}—{% endif %}<br>
+              {% if announcement.targeting_mode != "ALL" %}
+              Individuals selected: {{ recipient_count }}<br>
+              {% endif %}
+              <strong>Resolved right now: {{ resolved_recipient_count }}</strong>
+              (live evaluation — newly eligible authorities are included automatically)
+            </p>
+            {% if target_users %}
+            <ul class="small mb-0 ps-3">
+              {% for u in target_users %}
+              <li>{{ u.get_full_name|default:u.username }} — {{ u.get_role_display }}</li>
+              {% endfor %}
+            </ul>
+            {% elif announcement.targeting_mode != "ALL" %}
+            <p class="small text-white-50 mb-0">No matching eligible authorities at this time.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Lifecycle</h2>
+            <form method="post" action="{% url 'team_announcements:publish' announcement.pk %}" class="d-flex flex-wrap gap-2">
+              {% csrf_token %}
+              {% if announcement.status == "DRAFT" %}
+              <button type="submit" name="action" value="publish" class="btn btn-accent btn-sm"
+                      {% if announcement.expires_at <= now %}disabled{% endif %}>
+                <i class="bi bi-send me-1" aria-hidden="true"></i>Publish now
+              </button>
+              <button type="submit" name="action" value="schedule" class="btn btn-outline-accent btn-sm"
+                      {% if announcement.start_at <= now %}disabled title="Set a future start time first"{% endif %}>
+                <i class="bi bi-clock me-1" aria-hidden="true"></i>Schedule
+              </button>
+              {% elif announcement.status == "SCHEDULED" or announcement.status == "ACTIVE" %}
+              <button type="submit" name="action" value="unpublish" class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Return to draft
+              </button>
+              {% endif %}
+            </form>
+            <p class="form-text mb-0 mt-2">
+              Status is also derived automatically from start/expiry times on every read.
+            </p>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-danger">Delete</h2>
+            <p class="small text-white-50">Removes the announcement. Audit history is preserved.</p>
+            <form method="post" action="{% url 'team_announcements:delete' announcement.pk %}"
+                  data-confirm="Permanently delete this announcement? This cannot be undone.">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-trash me-1" aria-hidden="true"></i>Delete announcement
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Audit history</h2>
+            {% if audit_entries %}
+            <ul class="list-unstyled small mb-0">
+              {% for entry in audit_entries %}
+              <li class="mb-2">
+                <span class="badge text-bg-dark me-1">{{ entry.action }}</span>
+                {{ entry.timestamp|date:"Y-m-d H:i" }}
+                — {{ entry.user|default:entry.user_role|default:"system" }}
+                {% if entry.description %}<div class="text-white-50">{{ entry.description }}</div>{% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="small text-white-50 mb-0">No audit entries yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Retention policy | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Retention policy</h1>
+        <p class="text-white-50 mb-0">Configurable expiry for daily, weekly and monthly recovery points. Deletion always passes the server-copy safety gate.</p>
+      </div>
+      <a href="{% url 'backup_management:dashboard' %}" class="btn btn-outline-light btn-sm">&larr; Dashboard</a>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent fw-semibold">Current policy</div>
+          <div class="card-body">
+            <form method="post" novalidate>
+              {% csrf_token %}
+              {% if form.non_field_errors %}
+              <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+              {% endif %}
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label for="{{ form.daily_retention_days.id_for_label }}" class="form-label">Daily retention (days)</label>
+                  {{ form.daily_retention_days }}
+                  {% for e in form.daily_retention_days.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                  <label for="{{ form.weekly_retention_weeks.id_for_label }}" class="form-label">Weekly retention (weeks)</label>
+                  {{ form.weekly_retention_weeks }}
+                  {% for e in form.weekly_retention_weeks.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                  <label for="{{ form.monthly_retention_months.id_for_label }}" class="form-label">Monthly retention (months)</label>
+                  {{ form.monthly_retention_months }}
+                  {% for e in form.monthly_retention_months.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                  <label for="{{ form.execution_schedule_time.id_for_label }}" class="form-label">Daily run at (HH:MM)</label>
+                  {{ form.execution_schedule_time }}
+                  {% for e in form.execution_schedule_time.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4 d-flex align-items-center">
+                  <div class="form-check mt-4">
+                    {{ form.is_enabled }}
+                    <label class="form-check-label" for="{{ form.is_enabled.id_for_label }}">Retention enabled</label>
+                  </div>
+                </div>
+                <div class="col-12">
+                  <div class="alert alert-warning small mb-2">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    Shorter retention makes backups <em>eligible</em> for deletion sooner —
+                    a backup is only ever deleted when it is expired, unprotected,
+                    not transferring, not restoring, has a <strong>verified external
+                    copy</strong> on an enabled destination, and its decryption key
+                    is available. The server's only usable recovery copy is never deleted.
+                  </div>
+                  <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="confirm" value="1" id="id_confirm">
+                    <label class="form-check-label" for="id_confirm">I understand and confirm this retention change</label>
+                  </div>
+                  <button type="submit" class="btn btn-accent">Save retention policy</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-header bg-transparent fw-semibold">Status</div>
+          <div class="card-body small">
+            <dl class="row mb-0">
+              <dt class="col-6 text-white-50">Completed backups</dt><dd class="col-6">{{ stats.completed_count }}</dd>
+              <dt class="col-6 text-white-50">Expired (eligible age)</dt><dd class="col-6">{{ stats.expired_count }}</dd>
+              <dt class="col-6 text-white-50">Retained by safety gate</dt>
+              <dd class="col-6 {% if stats.blocked_count %}text-warning{% endif %}">{{ stats.blocked_count }}</dd>
+              <dt class="col-6 text-white-50">Protected backups</dt><dd class="col-6">{{ stats.protected_count }}</dd>
+              <dt class="col-6 text-white-50">Last retention run</dt>
+              <dd class="col-6">{{ stats.next_run|date:"d M Y, H:i"|default:"never" }}</dd>
+              <dt class="col-6 text-white-50">Next scheduled backup</dt>
+              <dd class="col-6">{{ next_run.daily|date:"d M, H:i" }}</dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-header bg-transparent fw-semibold">Run retention now</div>
+          <div class="card-body">
+            <p class="small text-white-50">Evaluates every expired backup against all safety conditions and deletes only fully eligible server files. Metadata history is always preserved.</p>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="run_retention">
+              <button type="submit" class="btn btn-outline-light btn-sm"
+                      onclick="return confirm('Run the retention evaluation now?');">
+                <i class="bi bi-play-circle me-1"></i>Run retention evaluation
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {% if stats.blocked %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent fw-semibold">Backups retained despite expiry</div>
+          <ul class="list-group list-group-flush">
+            {% for record in stats.blocked %}
+            <li class="list-group-item bg-transparent text-white border-secondary small d-flex justify-content-between">
+              <a href="{% url 'backup_management:backup_details' record.pk %}" class="link-light">{{ record.backup_id }}</a>
+              <span class="text-white-50">{{ record.backup_type }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

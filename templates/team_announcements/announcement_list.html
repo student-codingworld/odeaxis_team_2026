@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Team greetings &amp; announcements{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Team greetings &amp; announcements</h1>
+        <p class="text-white-50 mb-0">Create, schedule and publish greetings and announcements to CodeAxis authorities.</p>
+      </div>
+      <a href="{% url 'team_announcements:create' %}" class="btn btn-accent">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New announcement
+      </a>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm text-center h-100"><div class="card-body py-3">
+          <div class="small text-white-50">Total</div>
+          <div class="fs-4 fw-semibold">{{ stats.total }}</div>
+        </div></div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm text-center h-100"><div class="card-body py-3">
+          <div class="small text-white-50">Draft</div>
+          <div class="fs-4 fw-semibold text-secondary">{{ stats.draft }}</div>
+        </div></div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm text-center h-100"><div class="card-body py-3">
+          <div class="small text-white-50">Scheduled</div>
+          <div class="fs-4 fw-semibold text-warning">{{ stats.scheduled }}</div>
+        </div></div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm text-center h-100"><div class="card-body py-3">
+          <div class="small text-white-50">Active</div>
+          <div class="fs-4 fw-semibold text-success">{{ stats.active }}</div>
+        </div></div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm text-center h-100"><div class="card-body py-3">
+          <div class="small text-white-50">Expired</div>
+          <div class="fs-4 fw-semibold text-danger">{{ stats.expired }}</div>
+        </div></div>
+      </div>
+    </div>
+
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-md-4">
+        <label class="visually-hidden" for="id_ann_q">Search</label>
+        <input type="search" id="id_ann_q" name="q" class="form-control"
+               placeholder="Search title, occasion or message"
+               value="{{ current_filters.q }}">
+      </div>
+      <div class="col-md-3">
+        <label class="visually-hidden" for="id_ann_status">Status</label>
+        <select id="id_ann_status" name="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if current_filters.status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="visually-hidden" for="id_ann_style">Display style</label>
+        <select id="id_ann_style" name="style" class="form-select">
+          <option value="">All styles</option>
+          {% for value, label in style_choices %}
+          <option value="{{ value }}" {% if current_filters.style == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-accent">Filter</button>
+      </div>
+    </form>
+
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0 align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Title</th>
+              <th scope="col">Occasion</th>
+              <th scope="col">Style</th>
+              <th scope="col">Targeting</th>
+              <th scope="col">Status</th>
+              <th scope="col">Window</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for announcement in announcements %}
+            <tr>
+              <td>
+                <a href="{% url 'team_announcements:detail' announcement.pk %}" class="link-light fw-semibold text-decoration-none">
+                  {{ announcement.title }}
+                </a>
+                {% if announcement.subtitle %}
+                <div class="small text-white-50">{{ announcement.subtitle|truncatechars:60 }}</div>
+                {% endif %}
+              </td>
+              <td><span class="badge text-bg-primary">{{ announcement.occasion }}</span></td>
+              <td><span class="badge text-bg-info">{{ announcement.get_display_style_display }}</span></td>
+              <td class="small">{{ announcement.targeting_summary }}</td>
+              <td>
+                {% if announcement.status == "ACTIVE" %}
+                <span class="badge text-bg-success">{{ announcement.get_status_display }}</span>
+                {% elif announcement.status == "SCHEDULED" %}
+                <span class="badge text-bg-warning">{{ announcement.get_status_display }}</span>
+                {% elif announcement.status == "DRAFT" %}
+                <span class="badge text-bg-secondary">{{ announcement.get_status_display }}</span>
+                {% else %}
+                <span class="badge text-bg-danger">{{ announcement.get_status_display }}</span>
+                {% endif %}
+              </td>
+              <td class="small text-white-50">
+                {{ announcement.start_at|date:"Y-m-d H:i" }}<br>
+                &rarr; {{ announcement.expires_at|date:"Y-m-d H:i" }}
+              </td>
+              <td class="text-nowrap">
+                <a class="btn btn-sm btn-outline-light" href="{% url 'team_announcements:detail' announcement.pk %}">View</a>
+                <a class="btn btn-sm btn-outline-accent" href="{% url 'team_announcements:update' announcement.pk %}">Edit</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-white-50">
+                No announcements match the current filters.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if is_paginated %}
+    <nav class="mt-3" aria-label="Announcements pagination">
+      <ul class="pagination pagination-sm flex-wrap justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?q={{ current_filters.q|urlencode }}&status={{ current_filters.status }}&style={{ current_filters.style }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?q={{ current_filters.q|urlencode }}&status={{ current_filters.status }}&style={{ current_filters.style }}&page={{ page_obj.next_page_number }}">Next</a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

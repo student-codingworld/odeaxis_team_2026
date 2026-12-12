@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit {{ object.title }}{% else %}New announcement{% endif %}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .announcement-preview-box {
+    background: linear-gradient(135deg, #0a1a33 0%, #12294a 100%);
+    border: 1px solid rgba(245, 166, 35, 0.35);
+    border-radius: .75rem;
+    overflow: hidden;
+  }
+  .announcement-preview-box img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    display: block;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{% if object %}Edit announcement{% else %}New announcement{% endif %}</h1>
+        <p class="text-white-50 mb-0">
+          {% if object %}Updating “{{ object.title }}”{% else %}Compose a greeting or announcement for CodeAxis authorities{% endif %}
+        </p>
+      </div>
+      <a href="{% url 'team_announcements:list' %}" class="btn btn-outline-light btn-sm">&larr; Back to list</a>
+    </div>
+
+    <datalist id="occasion-suggestions">
+      <option value="Birthday"></option>
+      <option value="Work Anniversary"></option>
+      <option value="New Year"></option>
+      <option value="Diwali"></option>
+      <option value="Holi"></option>
+      <option value="Christmas"></option>
+      <option value="Eid"></option>
+      <option value="Janmashtami"></option>
+      <option value="Makar Sankranti"></option>
+      <option value="Navratri"></option>
+      <option value="Dussehra"></option>
+      <option value="Independence Day"></option>
+      <option value="Republic Day"></option>
+      <option value="Team Celebration"></option>
+      <option value="Team Achievement"></option>
+      <option value="CodeAxis Anniversary"></option>
+      <option value="Special Recognition"></option>
+      <option value="Welcome Message"></option>
+      <option value="Organizational Announcement"></option>
+      <option value="Custom Occasion"></option>
+    </datalist>
+
+    <form method="post" enctype="multipart/form-data" novalidate class="row g-4">
+      {% csrf_token %}
+      {% if form.errors %}
+      <div class="col-12">
+        <div class="alert alert-danger" role="alert">Please correct the errors below.</div>
+      </div>
+      {% endif %}
+
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Content</h2>
+            <div class="row g-3">
+              <div class="col-12">
+                <label for="{{ form.title.id_for_label }}" class="form-label small">Title *</label>
+                <input type="text" name="{{ form.title.html_name }}" id="{{ form.title.id_for_label }}"
+                       class="form-control{% if form.title.errors %} is-invalid{% endif %}"
+                       value="{{ form.title.value|default:'' }}" maxlength="200" required>
+                {% for e in form.title.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-12">
+                <label for="{{ form.subtitle.id_for_label }}" class="form-label small">Short description / subtitle</label>
+                <input type="text" name="{{ form.subtitle.html_name }}" id="{{ form.subtitle.id_for_label }}"
+                       class="form-control{% if form.subtitle.errors %} is-invalid{% endif %}"
+                       value="{{ form.subtitle.value|default:'' }}" maxlength="300">
+                {% for e in form.subtitle.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-12">
+                <label for="{{ form.message.id_for_label }}" class="form-label small">Message *</label>
+                <textarea name="{{ form.message.html_name }}" id="{{ form.message.id_for_label }}"
+                          class="form-control{% if form.message.errors %} is-invalid{% endif %}"
+                          rows="7" required>{{ form.message.value|default:'' }}</textarea>
+                {% for e in form.message.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                <div class="form-text">Line breaks are preserved for recipients.</div>
+              </div>
+              <div class="col-md-6">
+                <label for="{{ form.cta_text.id_for_label }}" class="form-label small">Call-to-action text</label>
+                <input type="text" name="{{ form.cta_text.html_name }}" id="{{ form.cta_text.id_for_label }}"
+                       class="form-control{% if form.cta_text.errors %} is-invalid{% endif %}"
+                       value="{{ form.cta_text.value|default:'' }}" maxlength="80" placeholder="e.g. Learn more">
+                {% for e in form.cta_text.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label for="{{ form.cta_url.id_for_label }}" class="form-label small">Call-to-action URL</label>
+                <input type="url" name="{{ form.cta_url.html_name }}" id="{{ form.cta_url.id_for_label }}"
+                       class="form-control{% if form.cta_url.errors %} is-invalid{% endif %}"
+                       value="{{ form.cta_url.value|default:'' }}" placeholder="https://…">
+                {% for e in form.cta_url.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Occasion</h2>
+            <label for="{{ form.occasion.id_for_label }}" class="form-label small">Occasion / category *</label>
+            <input type="text" name="{{ form.occasion.html_name }}" id="{{ form.occasion.id_for_label }}"
+                   class="form-control{% if form.occasion.errors %} is-invalid{% endif %}"
+                   value="{{ form.occasion.value|default:'' }}" list="occasion-suggestions"
+                   maxlength="120" placeholder="Type any occasion — suggestions are optional"
+                   autocomplete="off" required>
+            {% for e in form.occasion.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            <div class="form-text">Free text: enter a new category any time without developer changes.</div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Image</h2>
+            <div class="row g-3 align-items-start">
+              <div class="col-md-7">
+                <label for="{{ form.image.id_for_label }}" class="form-label small">Celebration / banner image</label>
+                <input type="file" name="{{ form.image.html_name }}" id="{{ form.image.id_for_label }}"
+                       class="form-control{% if form.image.errors %} is-invalid{% endif %}"
+                       accept=".jpg,.jpeg,.png,.webp">
+                {% for e in form.image.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+                <div class="form-text">
+                  JPG, JPEG, PNG or WEBP up to 5&nbsp;MB and 20 megapixels.<br>
+                  Recommended ratios: <strong>16:9</strong> (standard) or <strong>3:1</strong> (wide dashboard banner).
+                  Files are stored with safe UUID names.
+                </div>
+                {% if object and object.image %}
+                <div class="form-check mt-2">
+                  <input class="form-check-input" type="checkbox" name="{{ form.image.clear.id_for_label|default:'image-clear' }}"
+                         id="id_image-clear" value="1">
+                  <label class="form-check-label small" for="id_image-clear">Remove current image</label>
+                </div>
+                {% endif %}
+              </div>
+              <div class="col-md-5">
+                <div class="announcement-preview-box" id="imagePreviewBox">
+                  {% if object and object.image %}
+                  <img src="{% url 'team_announcements:image' object.pk %}" alt="Current announcement banner" id="imagePreviewImg">
+                  {% else %}
+                  <img src="" alt="" id="imagePreviewImg" style="display:none">
+                  <div class="p-3 small text-white-50 text-center" id="imagePreviewPlaceholder">
+                    <i class="bi bi-image fs-3 d-block mb-1" aria-hidden="true"></i>
+                    Image preview appears here after upload
+                  </div>
+                  {% endif %}
+                </div>
+                <div class="form-text">Preview updates when you select a file.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Scheduling</h2>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="{{ form.start_at.id_for_label }}" class="form-label small">Publication start *</label>
+                <input type="datetime-local" name="{{ form.start_at.html_name }}" id="{{ form.start_at.id_for_label }}"
+                       class="form-control{% if form.start_at.errors %} is-invalid{% endif %}"
+                       value="{{ form.start_at.value|default:'' }}" required>
+                {% for e in form.start_at.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label for="{{ form.expires_at.id_for_label }}" class="form-label small">Expiry *</label>
+                <input type="datetime-local" name="{{ form.expires_at.html_name }}" id="{{ form.expires_at.id_for_label }}"
+                       class="form-control{% if form.expires_at.errors %} is-invalid{% endif %}"
+                       value="{{ form.expires_at.value|default:'' }}" required>
+                {% for e in form.expires_at.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Recipients</h2>
+            <div class="mb-3">
+              <label for="{{ form.targeting_mode.id_for_label }}" class="form-label small">Targeting mode *</label>
+              <select name="{{ form.targeting_mode.html_name }}" id="{{ form.targeting_mode.id_for_label }}"
+                      class="form-select{% if form.targeting_mode.errors %} is-invalid{% endif %}">
+                {% for value, label in form.targeting_mode.field.choices %}
+                <option value="{{ value }}" {% if form.targeting_mode.value == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% for e in form.targeting_mode.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+              <label for="{{ form.target_roles.id_for_label }}" class="form-label small">Roles</label>
+              <select multiple name="{{ form.target_roles.html_name }}" id="{{ form.target_roles.id_for_label }}"
+                      class="form-select{% if form.target_roles.errors %} is-invalid{% endif %}" size="6">
+                {% for value, label in form.target_roles.field.choices %}
+                <option value="{{ value }}" {% if value in form.target_roles.value|default_if_none:'' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% for e in form.target_roles.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              <div class="form-text">Roles load dynamically from the live role registry (students &amp; ambassadors excluded).</div>
+            </div>
+            <div class="mb-2">
+              <label for="{{ form.target_users.id_for_label }}" class="form-label small">Individuals</label>
+              <select multiple name="{{ form.target_users.html_name }}" id="{{ form.target_users.id_for_label }}"
+                      class="form-select{% if form.target_users.errors %} is-invalid{% endif %}" size="8">
+                {% for obj in form.target_users.field.queryset %}
+                <option value="{{ obj.pk }}" {% if obj.pk|stringformat:"s" in form.target_users.value|default_if_none:''|join:"," %}selected{% endif %}>
+                  {{ obj.get_full_name|default:obj.username }} — {{ obj.get_role_display }}
+                </option>
+                {% endfor %}
+              </select>
+              {% for e in form.target_users.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              <div class="form-text">Search the list in your browser (Ctrl/Cmd+F). Recipients are re-resolved at publication time.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Display</h2>
+            <div class="mb-3">
+              <label for="{{ form.display_style.id_for_label }}" class="form-label small">Display style</label>
+              <select name="{{ form.display_style.html_name }}" id="{{ form.display_style.id_for_label }}"
+                      class="form-select">
+                {% for value, label in form.display_style.field.choices %}
+                <option value="{{ value }}" {% if form.display_style.value == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="{{ form.priority.id_for_label }}" class="form-label small">Display priority (0–100)</label>
+              <input type="number" min="0" max="100" name="{{ form.priority.html_name }}" id="{{ form.priority.id_for_label }}"
+                     class="form-control{% if form.priority.errors %} is-invalid{% endif %}"
+                     value="{{ form.priority.value|default:'0' }}">
+              {% for e in form.priority.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="form-check mb-3">
+              <input type="checkbox" name="{{ form.is_dismissible.html_name }}" id="{{ form.is_dismissible.id_for_label }}"
+                     class="form-check-input" {% if form.is_dismissible.value %}checked{% endif %}>
+              <label for="{{ form.is_dismissible.id_for_label }}" class="form-check-label small">
+                Recipients may dismiss this announcement
+              </label>
+            </div>
+            <div>
+              <label for="{{ form.internal_notes.id_for_label }}" class="form-label small">Internal notes</label>
+              <textarea name="{{ form.internal_notes.html_name }}" id="{{ form.internal_notes.id_for_label }}"
+                        class="form-control" rows="3"
+                        placeholder="Administrative only — never shown to recipients">{{ form.internal_notes.value|default:'' }}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4" id="livePreviewCard">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Preview</h2>
+            <div class="announcement-preview-box p-3">
+              <div class="small text-accent mb-1" id="previewOccasion">{{ form.occasion.value|default:"Occasion" }}</div>
+              <div class="fw-semibold mb-1" id="previewTitle">{{ form.title.value|default:"Announcement title" }}</div>
+              <div class="small text-white-50 mb-2" id="previewSubtitle">{{ form.subtitle.value|default:"" }}</div>
+              <div class="small" id="previewMessage" style="white-space:pre-wrap;">{{ form.message.value|default:"Message preview…" }}</div>
+            </div>
+            <div class="form-text">Live text preview — image appears after save/preview on the detail page.</div>
+          </div>
+        </div>
+
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-accent btn-lg">
+            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{% if object %}Save changes{% else %}Create draft{% endif %}
+          </button>
+          <a href="{% url 'team_announcements:list' %}" class="btn btn-outline-light">Cancel</a>
+        </div>
+        <p class="small text-white-50 mt-2 mb-0">
+          Announcements are saved as <strong>drafts</strong> first. Publish or schedule from the detail page.
+        </p>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var fileInput = document.getElementById("{{ form.image.id_for_label }}");
+  var img = document.getElementById("imagePreviewImg");
+  var placeholder = document.getElementById("imagePreviewPlaceholder");
+  if (fileInput && img) {
+    fileInput.addEventListener("change", function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) { return; }
+      var url = URL.createObjectURL(file);
+      img.src = url;
+      img.style.display = "block";
+      if (placeholder) { placeholder.style.display = "none"; }
+    });
+  }
+  function bindPreview(id, targetId, fallback) {
+    var el = document.getElementById(id);
+    var target = document.getElementById(targetId);
+    if (!el || !target) { return; }
+    function update() { target.textContent = el.value || fallback; }
+    el.addEventListener("input", update);
+    update();
+  }
+  bindPreview("{{ form.occasion.id_for_label }}", "previewOccasion", "Occasion");
+  bindPreview("{{ form.title.id_for_label }}", "previewTitle", "Announcement title");
+  bindPreview("{{ form.subtitle.id_for_label }}", "previewSubtitle", "");
+  bindPreview("{{ form.message.id_for_label }}", "previewMessage", "Message preview…");
+})();
+</script>
+{% endblock %}

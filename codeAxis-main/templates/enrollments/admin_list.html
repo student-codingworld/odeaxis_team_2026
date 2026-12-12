@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Applications{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Internship applications</h1>
+        <p class="text-white-50 mb-0">{{ page_obj.paginator.count|default:"" }} application{{ page_obj.paginator.count|pluralize:"s" }} listed</p>
+      </div>
+      <a href="{% url 'accounts:admin_dashboard' %}" class="btn btn-outline-light btn-sm">&larr; Dashboard</a>
+    </div>
+
+    <form method="get" class="row g-2 mb-4">
+      <div class="col-md-4">
+        <input type="search" name="q" value="{{ current_filters.q }}" class="form-control"
+               placeholder="Search student, email or application no.">
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if current_filters.status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="batch" class="form-select">
+          <option value="">All batches</option>
+          {% for batch in batch_choices %}
+          <option value="{{ batch.pk }}" {% if current_filters.batch == batch.pk|stringformat:"s" %}selected{% endif %}>{{ batch.name }} ({{ batch.campaign.name }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-accent">Filter</button>
+      </div>
+    </form>
+
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Application no.</th>
+              <th>Student</th>
+              <th>Batch</th>
+              <th>Applied</th>
+              <th>Status</th>
+              <th>Reviewed by</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for application in applications %}
+            <tr>
+              <td class="font-monospace">{{ application.application_number }}</td>
+              <td>
+                <div class="fw-semibold">{{ application.student.full_name }}</div>
+                <div class="small text-white-50">{{ application.student.user.email }}</div>
+              </td>
+              <td>
+                <div>{{ application.batch.name }}</div>
+                <div class="small text-white-50">{{ application.batch.campaign.name }}</div>
+              </td>
+              <td class="small text-white-50">{{ application.application_date|date:"d M Y" }}</td>
+              <td>
+                {% if application.status == "APPROVED" %}
+                <span class="badge text-bg-success">{{ application.get_status_display }}</span>
+                {% elif application.status == "REJECTED" %}
+                <span class="badge text-bg-danger">{{ application.get_status_display }}</span>
+                {% elif application.status == "WAITLISTED" %}
+                <span class="badge text-bg-info">{{ application.get_status_display }}</span>
+                {% elif application.status == "WITHDRAWN" %}
+                <span class="badge text-bg-secondary">{{ application.get_status_display }}</span>
+                {% else %}
+                <span class="badge text-bg-warning">{{ application.get_status_display }}</span>
+                {% endif %}
+              </td>
+              <td class="small text-white-50">{{ application.reviewed_by.get_full_name|default:"-" }}</td>
+              <td class="text-end">
+                <a href="{% url 'enrollments:admin_detail' pk=application.pk %}" class="btn btn-sm btn-outline-light">Review</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-white-50 py-4">No applications found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if is_paginated %}
+    <nav class="mt-3" aria-label="Pagination">
+      <ul class="pagination pagination-sm justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ current_filters.q }}&status={{ current_filters.status }}&batch={{ current_filters.batch }}">&laquo;</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ current_filters.q }}&status={{ current_filters.status }}&batch={{ current_filters.batch }}">&raquo;</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

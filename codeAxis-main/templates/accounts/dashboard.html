@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}{{ portal_title }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ portal_title }}</h1>
+        <p class="text-white-50 mb-0">
+          Signed in as <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+          &middot; <span class="badge text-bg-primary">{{ role_label }}</span>
+          {% if user.must_change_password %}
+          &middot; <span class="badge text-bg-warning">Password change required</span>
+          {% endif %}
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'accounts:change_password' %}" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-key me-1" aria-hidden="true"></i>Change password
+        </a>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-accent btn-sm">
+            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Logout
+          </button>
+        </form>
+      </div>
+    </div>
+
+    {% if quick_links %}
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      {% for label, url in quick_links %}
+      <a href="{{ url }}" class="btn btn-outline-accent btn-sm"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>{{ label }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {# Async announcement slots — filled after shell render by announcements.js #}
+    <div id="announcementBanners" class="announcement-slot mb-3" data-announcement-slot="BANNER" hidden></div>
+    <div id="announcementCards" class="announcement-slot row g-3 mb-3" data-announcement-slot="CARD" hidden></div>
+    <div id="announcementPopups" class="announcement-popup-root" data-announcement-slot="POPUP" hidden></div>
+
+    <div class="row g-3">
+      {% if student_profile %}
+      <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">My profile</h2>
+            <p class="small mb-1">
+              <strong>Status:</strong>
+              {% if student_profile.status == "ACTIVE" %}
+              <span class="badge text-bg-success">{{ student_profile.get_status_display }}</span>
+              {% elif student_profile.status == "PENDING" %}
+              <span class="badge text-bg-warning">{{ student_profile.get_status_display }}</span>
+              {% else %}
+              <span class="badge text-bg-danger">{{ student_profile.get_status_display }}</span>
+              {% endif %}
+            </p>
+            <p class="small mb-1"><strong>Qualification:</strong> {{ student_profile.display_course }}</p>
+            <p class="small mb-1"><strong>Enrollment no.:</strong> {{ student_profile.enrollment_number|default:"Assigned after approval" }}</p>
+            {% if student_profile.status == "PENDING" %}
+            <p class="small text-white-50 mb-3">Your registration is being reviewed. Enrollment opens after administrator activation.</p>
+            {% endif %}
+            <a href="{% url 'students:my_profile' %}" class="btn btn-sm btn-accent">View / edit profile</a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if is_super_administrator %}
+      <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Team accounts</h2>
+            <p class="small text-white-50 mb-3">Create, activate, suspend and reset team member accounts.</p>
+            <a href="{% url 'accounts:team_list' %}" class="btn btn-sm btn-accent">Manage team accounts</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Query Management</h2>
+            <p class="small text-white-50 mb-3">Review contact submissions and reply directly by email.</p>
+            <a href="{% url 'core:query_management' %}" class="btn btn-sm btn-accent">
+              <i class="bi bi-chat-left-text me-1" aria-hidden="true"></i>Manage queries
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="{% if is_super_administrator %}col-md-4{% elif student_profile %}col-md-8{% else %}col-md-12{% endif %}">
+        <div class="card h-100 border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Workspace</h2>
+            <p class="small text-white-50 mb-0">{{ phase_note }}</p>
+            <p class="small text-white-50 mt-2 mb-0">
+              This placeholder dashboard is wired to your role and server-side
+              permissions. Functional cards, search and filters arrive with the
+              relevant phase.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/announcements.js' %}" defer></script>
+{% endblock %}

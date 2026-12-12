@@ -1,0 +1,25 @@
+{# Manual refresh + export controls. Posts are CSRF protected. #}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+  <form method="post" action="{% url 'system_health:run_checks' %}" class="d-inline">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <button type="submit" class="btn btn-accent btn-sm">
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Run health checks
+    </button>
+  </form>
+  <a class="btn btn-sm btn-outline-light" href="{% url 'system_health:export_csv' %}">
+    <i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV
+  </a>
+  <a class="btn btn-sm btn-outline-light" href="{% url 'system_health:export_pdf' %}">
+    <i class="bi bi-filetype-pdf" aria-hidden="true"></i> Export PDF
+  </a>
+  <div class="form-check form-switch ms-auto small">
+    <input class="form-check-input" type="checkbox" role="switch" id="autoRefreshToggle"
+           data-auto-refresh data-interval="{{ auto_refresh_seconds|default:60 }}">
+    <label class="form-check-label text-white-50" for="autoRefreshToggle">Auto-refresh</label>
+  </div>
+  <span class="small text-white-50" data-last-updated
+        {% if last_updated %}data-timestamp="{{ last_updated|date:'c' }}"{% endif %}>
+    {% if last_updated %}Updated {{ last_updated|date:"d M Y, H:i:s" }}{% else %}No checks run yet{% endif %}
+  </span>
+</div>

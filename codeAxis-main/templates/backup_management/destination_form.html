@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}
+{% if created %}Destination registered{% elif rotated %}Token rotated{% elif destination %}Edit destination{% else %}Register destination{% endif %} | CodeAxis
+{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width: 760px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h3 mb-0">
+        {% if created %}Destination registered{% elif rotated %}Device token rotated{% elif destination %}Edit destination{% else %}Register destination{% endif %}
+      </h1>
+      <a href="{% url 'backup_management:destination_list' %}" class="btn btn-outline-light btn-sm">&larr; Destinations</a>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if token %}
+    <div class="alert alert-warning" role="alert">
+      <h2 class="h6 alert-heading">Copy the device token now — it is shown only once</h2>
+      <p class="small mb-2">Install the Ubuntu agent with this token (see <code>UBUNTU_AGENT_SETUP.md</code>). If it is lost, rotate the token to issue a new one.</p>
+      <div class="input-group">
+        <input type="text" class="form-control font-monospace" id="deviceToken" value="{{ token }}" readonly>
+        <button class="btn btn-dark" type="button" onclick="navigator.clipboard.writeText(document.getElementById('deviceToken').value);this.textContent='Copied';">Copy</button>
+      </div>
+      {% if created %}
+      <hr>
+      <p class="small mb-2">Next: on the device run the agent installer, then enroll its SSH public key:</p>
+      <pre class="small bg-dark text-white p-2 rounded mb-2">curl -X POST {{ request.scheme }}://{{ request.get_host }}{% url 'backup_management:agent_enroll' %} \
+  -H "Authorization: Bearer TOKEN" \
+  -d '{"public_key": "ssh-ed25519 ..."}'</pre>
+      <a href="{% url 'backup_management:destination_list' %}" class="btn btn-sm btn-dark">Continue to destinations</a>
+      {% endif %}
+      {% if rotated %}
+      <hr>
+      <p class="small mb-0">Update the agent's <code>config.yaml</code> with the new token, then restart the service.</p>
+      <a href="{% url 'backup_management:destination_list' %}" class="btn btn-sm btn-dark mt-2">Back to destinations</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if form %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="{{ form.name.id_for_label }}" class="form-label">Destination name</label>
+            {{ form.name }}
+            {% for e in form.name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label for="{{ form.destination_type.id_for_label }}" class="form-label">Destination type</label>
+            {{ form.destination_type }}
+            {% for e in form.destination_type.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label for="{{ form.config.id_for_label }}" class="form-label">Configuration (JSON, non-secret)</label>
+            {{ form.config }}
+            <div class="form-text">{{ form.config.help_text }}</div>
+            {% for e in form.config.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="form-check mb-3">
+            {{ form.is_enabled }}
+            <label class="form-check-label" for="{{ form.is_enabled.id_for_label }}">Enabled (eligible for new transfers)</label>
+          </div>
+          <button type="submit" class="btn btn-accent">
+            {% if destination %}Save changes{% else %}Register destination{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

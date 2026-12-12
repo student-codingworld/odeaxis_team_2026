@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Audit log | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Audit log</h1>
+        <p class="text-white-50 mb-0">Append-only record of security and workflow events.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'audit:log_export' %}?{{ request.GET.urlencode }}" class="btn btn-accent btn-sm">
+          <i class="bi bi-download me-1" aria-hidden="true"></i>Export CSV
+        </a>
+        <a href="{% url 'reports:menu' %}" class="btn btn-outline-light btn-sm">&larr; Reports portal</a>
+      </div>
+    </div>
+
+    <form method="get" class="row g-2 mb-4 align-items-end">
+      <div class="col-md-3">
+        <label for="id_q" class="form-label small text-white-50 mb-1">Search</label>
+        <input type="text" id="id_q" name="q" value="{{ raw.q }}" class="form-control"
+               placeholder="User, action, entity or description">
+      </div>
+      <div class="col-md-2">
+        <label for="id_action" class="form-label small text-white-50 mb-1">Action</label>
+        <select id="id_action" name="action" class="form-select">
+          <option value="">All actions</option>
+          {% for action in actions %}
+          <option value="{{ action }}" {% if raw.action == action %}selected{% endif %}>{{ action }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label for="id_role" class="form-label small text-white-50 mb-1">Role</label>
+        <select id="id_role" name="role" class="form-select">
+          <option value="">All roles</option>
+          {% for role in roles %}
+          <option value="{{ role }}" {% if raw.role == role %}selected{% endif %}>{{ role }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label for="id_entity" class="form-label small text-white-50 mb-1">Entity</label>
+        <select id="id_entity" name="entity" class="form-select">
+          <option value="">All entities</option>
+          {% for entity in entities %}
+          <option value="{{ entity }}" {% if raw.entity == entity %}selected{% endif %}>{{ entity }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <label for="id_result" class="form-label small text-white-50 mb-1">Result</label>
+        <select id="id_result" name="result" class="form-select">
+          <option value="">All</option>
+          {% for value, label in results %}
+          <option value="{{ value }}" {% if raw.result == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <label for="id_date_from" class="form-label small text-white-50 mb-1">From</label>
+        <input type="date" id="id_date_from" name="date_from" value="{{ raw.date_from }}" class="form-control">
+      </div>
+      <div class="col-md-1">
+        <label for="id_date_to" class="form-label small text-white-50 mb-1">To</label>
+        <input type="date" id="id_date_to" name="date_to" value="{{ raw.date_to }}" class="form-control">
+      </div>
+      <div class="col-md-12 col-lg-auto">
+        <button type="submit" class="btn btn-primary w-100">Apply filters</button>
+      </div>
+    </form>
+
+    {% if items %}
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>User</th>
+              <th>Role</th>
+              <th>Action</th>
+              <th>Entity</th>
+              <th>Result</th>
+              <th>Description</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in items %}
+            <tr>
+              <td class="text-nowrap">{{ entry.timestamp|date:"d M Y, H:i:s" }}</td>
+              <td>{{ entry.user.username|default:"system" }}</td>
+              <td>{{ entry.user_role|default:"—" }}</td>
+              <td><span class="badge text-bg-primary">{{ entry.action }}</span></td>
+              <td>{{ entry.entity_type|default:"—" }}{% if entry.entity_id %} <span class="text-white-50">#{{ entry.entity_id }}</span>{% endif %}</td>
+              <td>
+                {% if entry.result_status == "SUCCESS" %}
+                <span class="badge text-bg-success">{{ entry.get_result_status_display }}</span>
+                {% elif entry.result_status == "FAILURE" %}
+                <span class="badge text-bg-danger">{{ entry.get_result_status_display }}</span>
+                {% else %}
+                <span class="badge text-bg-warning text-dark">{{ entry.get_result_status_display }}</span>
+                {% endif %}
+              </td>
+              <td class="small">{{ entry.description|truncatechars:80 }}</td>
+              <td><a href="{% url 'audit:log_detail' entry.pk %}" class="btn btn-sm btn-outline-light">View</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-3">
+      <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&{{ querystring }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&{{ querystring }}">Next</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="alert alert-info">No audit entries match the selected filters.</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

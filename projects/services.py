@@ -582,6 +582,26 @@ def approve_submission(
         notification_link=reverse("projects:my_projects"),
         request=request,
     )
+    # Certification payment notification (payment-notification spec):
+    # scheduled only after this transaction commits and fully isolated so
+    # a notification problem never affects the approval. The service
+    # re-checks eligibility server-side (the exam must already be passed)
+    # and is idempotent, so exam + project triggers never duplicate.
+    try:
+        from payments.services import maybe_send_certification_payment_email
+
+        transaction.on_commit(
+            lambda: maybe_send_certification_payment_email(
+                enrollment, request=request
+            )
+        )
+    except Exception:
+        import logging
+
+        logging.getLogger(__name__).exception(
+            "Could not schedule certification payment email for enrollment %s",
+            enrollment.pk,
+        )
     # Ambassador reward hook (idempotent, exception-isolated).
     try:
         from ambassadors.services import process_referral_rewards

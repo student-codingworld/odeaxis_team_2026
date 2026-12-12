@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="container text-center py-5">
+    <h1 class="display-4 fw-bold mb-3">CodeAxis</h1>
+    <p class="lead mb-4 hero-tagline">*Learn &middot; Build &middot; Grow</p>
+    <p class="mx-auto mb-4" style="max-width: 42rem;">
+      A project-based learning and certification platform: internships, real-world
+      projects, proctored MCQ examinations, verified payments and QR-verified
+      certificates - all managed from role-specific dashboards.
+    </p>
+    <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center">
+      <a href="{% url 'core:programs' %}" class="btn btn-accent btn-lg px-4">Explore programs</a>
+      <a href="{% url 'certificates:verify' %}" class="btn btn-outline-light btn-lg px-4">Verify a certificate</a>
+    </div>
+  </div>
+</section>
+
+<section class="py-4 bg-light text-dark" aria-label="Live platform figures">
+  <div class="container">
+    <div class="row g-3 text-center">
+      <div class="col-md-4">
+        <div class="stat-figure">{{ stats.published_programs }}</div>
+        <p class="mb-0 small text-secondary">Programs published</p>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-figure">{{ stats.open_campaigns }}</div>
+        <p class="mb-0 small text-secondary">Internship campaigns open now</p>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-figure">{{ stats.issued_certificates }}</div>
+        <p class="mb-0 small text-secondary">Certificates issued</p>
+      </div>
+    </div>
+    <p class="text-center text-secondary small mt-3 mb-0">
+      Live figures counted from the platform - updated on every page load.
+    </p>
+  </div>
+</section>
+
+<section id="programs" class="py-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+      <div>
+        <h2 class="section-title">Programs</h2>
+        <p class="text-white-50 mb-0">Technology tracks published by our academic content team.</p>
+      </div>
+      <a href="{% url 'core:programs' %}" class="btn btn-outline-accent btn-sm">All programs</a>
+    </div>
+    <div class="row g-4">
+      {% for program in featured_programs %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card border-0 shadow-sm h-100 d-flex">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+              <h3 class="h6 mb-0">{{ program.name }}</h3>
+              <span class="badge text-bg-secondary flex-shrink-0">{{ program.get_difficulty_display }}</span>
+            </div>
+            <p class="small text-white-50 mb-2">{{ program.duration_text }} &middot; {{ program.branch.name }}</p>
+            <p class="small flex-grow-1">{{ program.short_description|truncatechars:120 }}</p>
+            <a href="{% url 'core:program_detail' slug=program.slug %}" class="btn btn-accent btn-sm mt-auto align-self-start">
+              View program
+            </a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12">
+        <div class="alert alert-secondary mb-0" role="status">
+          Program listings are being prepared - check the open internships below.
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="py-5 bg-light text-dark">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+      <div>
+        <h2 class="section-title">Open internships</h2>
+        <p class="text-secondary mb-0">Live campaigns accepting student applications right now.</p>
+      </div>
+      <a href="{% url 'campaigns:public_list' %}" class="btn btn-outline-dark btn-sm">All internships</a>
+    </div>
+    <div class="row g-4">
+      {% for campaign in open_campaigns %}
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+              <h3 class="h6 mb-0">{{ campaign.name }}</h3>
+              <span class="badge text-bg-primary flex-shrink-0">{{ campaign.get_campaign_type_display }}</span>
+            </div>
+            <p class="small text-secondary mb-2">Applications close {{ campaign.display_end|date:"d M Y" }}</p>
+            <p class="small flex-grow-1">{{ campaign.short_description|truncatechars:120 }}</p>
+            <a href="{% url 'campaigns:public_detail' slug=campaign.slug %}" class="btn btn-accent btn-sm mt-auto align-self-start">
+              View campaign
+            </a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12">
+        <div class="alert alert-light mb-0" role="status">
+          No campaigns are open right now - new internship batches are announced
+          regularly. <a href="{% url 'core:contact' %}" class="alert-link">Contact us</a> to be notified.
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="how-it-works" class="py-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+      <div>
+        <h2 class="section-title">How it works</h2>
+        <p class="text-white-50 mb-0">Register, build real projects, pass the exam, earn a verifiable certificate.</p>
+      </div>
+      <a href="{% url 'core:how_it_works' %}" class="btn btn-outline-accent btn-sm">Full workflow</a>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0">
+          <div class="card-body">
+            <h3 class="h6"><i class="bi bi-person-plus-fill text-accent me-2" aria-hidden="true"></i>Register</h3>
+            <p class="small mb-0 text-white-50">Create an account with your academic qualification, then wait for administrator activation.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0">
+          <div class="card-body">
+            <h3 class="h6"><i class="bi bi-laptop text-accent me-2" aria-hidden="true"></i>Build</h3>
+            <p class="small mb-0 text-white-50">Enroll in a batch, receive an allocated project, submit your work and pass the examination.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0">
+          <div class="card-body">
+            <h3 class="h6"><i class="bi bi-award-fill text-accent me-2" aria-hidden="true"></i>Certify</h3>
+            <p class="small mb-0 text-white-50">Complete payment verification and receive a QR-verifiable certificate by email.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="verify" class="py-5 bg-light text-dark">
+  <div class="container">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+          <h2 class="h5 mb-1">Verify a certificate</h2>
+          <p class="text-secondary mb-0 small">
+            Enter a certificate number or scan the QR code on any CodeAxis certificate - instant, public, no login required.
+          </p>
+        </div>
+        <a href="{% url 'certificates:verify' %}" class="btn btn-accent px-4">Open verifier</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="card border-0 shadow-sm bg-gradient" style="background: linear-gradient(135deg, #0B2545 0%, #1B4F91 100%) !important;">
+      <div class="card-body p-4 p-md-5">
+        <div class="row align-items-center g-4">
+          <div class="col-lg-8">
+            <span class="badge text-bg-warning mb-2">Ambassador Program</span>
+            <h2 class="h3 text-white mb-2">Become a CodeAxis Ambassador</h2>
+            <p class="text-white-50 mb-3">
+              Share CodeAxis with your peers, track every referral in real time and earn
+              rewards as referred students complete their internships. Get a unique referral
+              code, a personal dashboard and an Ambassador Certificate at six successful referrals.
+            </p>
+            <ul class="list-unstyled mb-4 text-white-50 small">
+              <li class="mb-1"><i class="bi bi-check-circle-fill text-warning me-2"></i>Student Ambassadors: ₹500 milestone bonus at 5 referrals, then ₹30–₹50 per referral</li>
+              <li class="mb-1"><i class="bi bi-check-circle-fill text-warning me-2"></i>Other Ambassadors (with a CodeAxis certificate): ₹50–₹80 per referral</li>
+              <li><i class="bi bi-check-circle-fill text-warning me-2"></i>Minimum withdrawal claim ₹200, paid manually by the CodeAxis team</li>
+            </ul>
+          </div>
+          <div class="col-lg-4 text-lg-end">
+            <a href="{% url 'ambassadors:program_info' %}" class="btn btn-outline-light btn-lg me-2 mb-2">Explore Ambassador Program</a>
+            <a href="{% url 'ambassadors:register' %}" class="btn btn-accent btn-lg mb-2">Register as Ambassador</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+          <h2 class="h5 mb-1">Questions before you join?</h2>
+          <p class="text-white-50 mb-0 small">Our team replies by email - tell us what you need.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'core:contact' %}" class="btn btn-accent">Contact us</a>
+          <a href="{% url 'core:about' %}" class="btn btn-outline-light">About CodeAxis</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

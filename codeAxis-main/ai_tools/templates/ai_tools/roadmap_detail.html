@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{{ saved.role_label }} roadmap{% endblock %}
+
+{% block extra_head %}
+<meta name="description" content="{{ meta_description }}">
+<meta name="robots" content="noindex">
+{% endblock %}
+
+{% block content %}
+<section class="py-5 contrast-cards">
+  <div class="container">
+    <nav aria-label="Breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'ai_tools:landing' %}">AI Tools</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'ai_tools:career_roadmap' %}">Career Roadmap</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Saved</li>
+      </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+      <div>
+        <h1 class="h2 mb-1">{{ saved.role_label }} roadmap</h1>
+        <p class="text-white-50 mb-0">
+          Level: {{ saved.level }} &middot; {{ saved.minutes_per_day }} min/day
+          &middot; {{ payload.total_weeks }} weeks planned
+          &middot; Progress: {{ saved.progress_percent }}%
+        </p>
+      </div>
+      <form method="post" action="{% url 'ai_tools:roadmap_delete' saved.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-danger"
+                onclick="return confirm('Delete this saved roadmap?');">
+          Delete
+        </button>
+      </form>
+    </div>
+
+    <p class="small text-white-50">{{ payload.pace_note }}</p>
+
+    <ol class="list-group list-group-numbered">
+      {% for stage in payload.stages %}
+      <li class="list-group-item">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+          <h2 class="h6 mb-1">{{ stage.title }}</h2>
+          <form method="post" action="{% url 'ai_tools:roadmap_toggle_stage' saved.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="stage_index" value="{{ stage.index }}">
+            {% if stage.index in saved.completed_stage_indexes %}
+            <button type="submit" class="btn btn-sm btn-success">
+              <i class="bi bi-check2-circle" aria-hidden="true"></i> Completed
+            </button>
+            {% else %}
+            <button type="submit" class="btn btn-sm btn-outline-light">
+              Mark complete
+            </button>
+            {% endif %}
+          </form>
+        </div>
+        <p class="small mb-1"><strong>What:</strong> {{ stage.learn }}</p>
+        <p class="small mb-1"><strong>Why:</strong> {{ stage.why }}</p>
+        <ul class="small mb-1">
+          {% for task in stage.practice %}
+          <li>{{ task }}</li>
+          {% endfor %}
+        </ul>
+        <p class="small mb-1"><strong>Project:</strong> {{ stage.project }}</p>
+        <p class="small mb-0"><strong>Done when:</strong> {{ stage.criteria }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+{% endblock %}

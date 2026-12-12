@@ -31,9 +31,15 @@
             <h2 class="h6 mb-1">{{ certificate.program_name_snapshot }}</h2>
             <p class="small text-white-50 mb-2">{{ certificate.campaign_name_snapshot }} &middot; {{ certificate.batch_name_snapshot }}</p>
             <div class="small text-white-50 mb-3">Issued {{ certificate.issue_date|date:"d M Y" }} &middot; {{ certificate.template.name }}</div>
+            {% if certificate.jpg_file %}
+            <img src="{% url 'certificates:my_certificate_preview' pk=certificate.pk %}"
+                 alt="Preview of certificate {{ certificate.certificate_number }}"
+                 class="my-certificate-preview img-fluid rounded border border-secondary mb-3"
+                 loading="lazy">
+            {% endif %}
             <div class="d-flex gap-2 mt-auto">
-              <a href="{% url 'certificates:my_certificate_download' pk=certificate.pk fmt='pdf' %}" class="btn btn-accent btn-sm">PDF</a>
-              <a href="{% url 'certificates:my_certificate_download' pk=certificate.pk fmt='jpg' %}" class="btn btn-outline-light btn-sm">JPG</a>
+              <a href="{% url 'certificates:my_certificate_download' pk=certificate.pk fmt='pdf' %}" class="btn btn-accent btn-sm">Download PDF</a>
+              <a href="{% url 'certificates:my_certificate_download' pk=certificate.pk fmt='jpg' %}" class="btn btn-outline-light btn-sm">Download JPG</a>
               <a href="{% url 'certificates:verify' %}?q={{ certificate.certificate_number|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline-light btn-sm">Verify</a>
             </div>
           </div>

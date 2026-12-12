@@ -1,0 +1,52 @@
+{# Single dashboard popup fragment — rendered server-side for the async feed. #}
+<div class="announcement-popup modal fade" id="announcementPopup{{ announcement.pk }}"
+     tabindex="-1" role="dialog" aria-labelledby="announcementPopupTitle{{ announcement.pk }}"
+     aria-hidden="true" data-announcement-id="{{ announcement.pk }}"
+     data-announcement-style="POPUP"
+     data-announcement-dismissible="{% if announcement.is_dismissible %}1{% else %}0{% endif %}"
+     {% if not announcement.is_dismissible %}data-bs-backdrop="static" data-bs-keyboard="false"{% endif %}>
+  <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+    <div class="modal-content announcement-popup-content">
+      {% if announcement.image %}
+      <div class="announcement-popup-media">
+        <img src="{% url 'team_announcements:image' announcement.pk %}?variant=dashboard"
+             alt="{{ announcement.title }}"
+             class="announcement-popup-image"
+             width="960" height="540"
+             loading="lazy" decoding="async">
+      </div>
+      {% endif %}
+      <div class="modal-header border-0 pb-0">
+        <div>
+          {% if announcement.occasion %}
+          <span class="badge announcement-occasion-badge">{{ announcement.occasion }}</span>
+          {% endif %}
+          <h2 class="modal-title h4 mt-2 mb-0" id="announcementPopupTitle{{ announcement.pk }}">
+            {{ announcement.title }}
+          </h2>
+          {% if announcement.subtitle %}
+          <p class="text-white-50 small mb-0">{{ announcement.subtitle }}</p>
+          {% endif %}
+        </div>
+        {% if announcement.is_dismissible %}
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                data-announcement-dismiss-control
+                aria-label="Close announcement"></button>
+        {% endif %}
+      </div>
+      <div class="modal-body">
+        <div class="announcement-message">{{ announcement.message|linebreaksbr }}</div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        {% if announcement.cta_text and announcement.cta_url %}
+        <a href="{{ announcement.cta_url }}" class="btn btn-accent"
+           rel="noopener noreferrer">{{ announcement.cta_text }}</a>
+        {% endif %}
+        {% if announcement.is_dismissible %}
+        <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal"
+                data-announcement-dismiss-control>Close</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>

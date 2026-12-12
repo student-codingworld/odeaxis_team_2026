@@ -1,0 +1,12 @@
+{% load static %}
+{# Shared service navigation tabs for the System Health Center. #}
+<ul class="nav nav-pills flex-wrap gap-1 mb-4" aria-label="System health sections">
+  {% for item in service_nav %}
+  <li class="nav-item">
+    <a class="nav-link py-1 px-2 small{% if item.active %} active{% endif %}"
+       href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>
+      <i class="bi {{ item.icon }}" aria-hidden="true"></i> {{ item.label }}
+    </a>
+  </li>
+  {% endfor %}
+</ul>

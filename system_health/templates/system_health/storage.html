@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Storage Health{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="mb-3">
+      <h1 class="h3 mb-1">Storage</h1>
+      <p class="text-white-50 small mb-0">
+        Filesystem capacity is sampled live; logical media size is recalculated at most
+        once per hour. Nothing is deleted automatically.
+      </p>
+    </div>
+    {% include "system_health/partials/nav.html" %}
+    {% include "system_health/partials/refresh_bar.html" %}
+    {% include "system_health/partials/latest_card.html" %}
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Summary</h2>
+      </div>
+      <div class="card-body pt-2">
+        <div class="row g-3">
+          {% for label, value in metric_rows %}
+          <div class="col-md-6 col-xl-4">
+            <div class="small text-white-50">{{ label }}</div>
+            <div class="fw-semibold">{{ value }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Filesystem usage</h2>
+      </div>
+      <div class="card-body pt-2">
+        {% if result and result.metrics.paths %}
+        <div class="table-responsive">
+          <table class="table table-dark table-sm table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Location</th>
+                <th scope="col">Path</th>
+                <th scope="col">Used</th>
+                <th scope="col" style="min-width:160px">Utilisation</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for name, entry in result.metrics.paths.items %}
+              <tr>
+                <td class="small text-capitalize">{{ name }}</td>
+                <td class="small text-white-50">{{ entry.path }}</td>
+                <td class="small">
+                  {% if entry.exists %}
+                    {% if entry.total_bytes %}
+                      {{ entry.used_bytes|filesizeformat }} of {{ entry.total_bytes|filesizeformat }}
+                    {% else %}—{% endif %}
+                  {% else %}<span class="badge text-bg-danger">Missing</span>{% endif %}
+                </td>
+                <td>
+                  {% if entry.exists and entry.total_bytes %}
+                  <div class="progress" role="progressbar" aria-label="{{ name }} usage"
+                       aria-valuenow="{{ entry.used_pct }}" aria-valuemin="0" aria-valuemax="100"
+                       style="height: 8px;">
+                    <div class="progress-bar {% if entry.used_pct >= 95 %}bg-danger{% elif entry.used_pct >= 85 %}bg-danger{% elif entry.used_pct >= 70 %}bg-warning{% else %}bg-success{% endif %}"
+                         style="width: {{ entry.used_pct }}%"></div>
+                  </div>
+                  <div class="small text-white-50">{{ entry.used_pct }}%</div>
+                  {% else %}<span class="small text-white-50">Not available</span>{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="small text-white-50 mb-0">No filesystem data stored yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Check history</h2>
+      </div>
+      <div class="card-body pt-2">
+        {% include "system_health/partials/history_table.html" %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'system_health/health.js' %}"></script>
+{% endblock %}

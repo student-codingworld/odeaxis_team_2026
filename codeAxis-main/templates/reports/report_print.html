@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ definition.title }} (print) | CodeAxis{% endblock %}
+{% block extra_head %}
+<style>
+  @media print {
+    .app-navbar, .app-footer, .no-print, .skip-link { display: none !important; }
+    body { background: #fff !important; color: #000 !important; }
+    .report-print { box-shadow: none !important; border: 1px solid #ccc !important; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="card border-0 shadow-sm bg-white text-dark report-print">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-start mb-3 no-print">
+          <div>
+            <h1 class="h3 mb-1">{{ definition.title }}</h1>
+            <p class="text-secondary mb-0">{{ definition.description }}</p>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{% url 'reports:report_detail' definition.key %}?{{ request.GET.urlencode }}" class="btn btn-outline-dark btn-sm">&larr; Back to report</a>
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Print</button>
+          </div>
+        </div>
+        <h2 class="h5 d-print-block d-none">CodeAxis &mdash; {{ definition.title }}</h2>
+
+        <dl class="row small mb-3">
+          {% for label, value in summary %}
+          <dt class="col-6 col-md-3 text-secondary">{{ label }}</dt>
+          <dd class="col-6 col-md-3 fw-bold">{{ value|default_if_none:"—" }}</dd>
+          {% endfor %}
+        </dl>
+        <p class="small text-secondary d-print-block d-none mb-3">
+          Generated {{ report_generated_at }} &middot; {{ row_count }} row{{ row_count|pluralize }}
+        </p>
+
+        {% if rows %}
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                {% for header in headers %}
+                <th>{{ header }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+              <tr>
+                {% for cell in row %}
+                <td>{{ cell|default_if_none:"—" }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="mb-0">No data matches the selected filters.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

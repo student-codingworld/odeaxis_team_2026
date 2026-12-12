@@ -1,0 +1,36 @@
+{# Latest check summary card. Expects: result, service_label, badge_class #}
+{% if result %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+      <div>
+        <h2 class="h6 text-uppercase text-accent section-title">{{ service_label }}</h2>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          {% include "system_health/partials/status_badge.html" with badge_status=result.status %}
+          <span class="small text-white-50">
+            Last checked {{ result.checked_at|date:"d M Y, H:i:s" }} &middot; {{ result.duration_ms }} ms
+          </span>
+        </div>
+        <p class="mb-0 mt-2">{{ result.message }}</p>
+      </div>
+      <form method="post" action="{% url 'system_health:run_single_check' result.service_name %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button type="submit" class="btn btn-sm btn-accent">
+          <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Re-check now
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-secondary" role="status">
+  No check has been run for this service yet.
+  <form method="post" action="{% url 'system_health:run_single_check' active_page %}"
+        class="d-inline ms-2">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <button type="submit" class="btn btn-sm btn-accent">Run first check</button>
+  </form>
+</div>
+{% endif %}

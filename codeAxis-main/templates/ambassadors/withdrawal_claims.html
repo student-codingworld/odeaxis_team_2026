@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Withdrawal claims{% endblock %}
+
+{% block content %}
+<section class="py-4 contrast-cards">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Withdrawal claims</h1>
+        <p class="text-white-50 mb-0">Available balance: <strong class="text-success">₹{{ balance }}</strong></p>
+      </div>
+      <a href="{% url 'ambassadors:dashboard' %}" class="btn btn-outline-light btn-sm">&larr; Dashboard</a>
+    </div>
+
+    <div class="alert alert-info" role="note">
+      <strong>Minimum withdrawal claim: ₹{{ withdrawal_min }}.</strong>
+      To claim your available reward credits, email <strong>{{ withdrawal_email }}</strong> with
+      your requested amount. Payouts are processed manually by the CodeAxis team. Sending an email
+      does not guarantee approval or payment.
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 mb-3">Request a claim</h2>
+            <form method="post">
+              {% csrf_token %}
+              <div class="mb-3">
+                <label for="{{ form.amount.id_for_label }}" class="form-label small">Amount (₹)</label>
+                <input type="number" name="{{ form.amount.html_name }}" id="{{ form.amount.id_for_label }}"
+                       class="form-control{% if form.amount.errors %} is-invalid{% endif %}"
+                       min="200" step="0.01" value="{{ form.amount.value|default:'' }}">
+                {% for e in form.amount.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="mb-3">
+                <label for="{{ form.contact_email.id_for_label }}" class="form-label small">Contact email</label>
+                <input type="email" name="{{ form.contact_email.html_name }}" id="{{ form.contact_email.id_for_label }}"
+                       class="form-control{% if form.contact_email.errors %} is-invalid{% endif %}"
+                       value="{{ form.contact_email.value|default:'' }}">
+                {% for e in form.contact_email.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+              </div>
+              <button type="submit" class="btn btn-accent w-100">Submit claim</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-sm mb-0 align-middle">
+                <thead><tr><th>Date</th><th class="text-end">Amount</th><th>Status</th><th>Reference</th></tr></thead>
+                <tbody>
+                  {% for claim in claims %}
+                  <tr>
+                    <td class="small">{{ claim.requested_at|date:"d M Y" }}</td>
+                    <td class="text-end">₹{{ claim.amount }}</td>
+                    <td><span class="badge text-bg-secondary small">{{ claim.get_status_display }}</span></td>
+                    <td class="small font-monospace">{{ claim.payment_reference|default:"—" }}</td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="4" class="text-center text-white-50 py-4">No withdrawal claims yet.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

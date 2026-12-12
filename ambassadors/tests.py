@@ -208,7 +208,7 @@ class RewardPolicyTests(TestCase):
 
 
 class RegistrationTests(TestCase):
-    def test_student_ambassador_registration(self):
+    def test_no_answer_assigns_other_ambassador_category(self):
         user, profile = register_ambassador(
             full_name="Alice Amb",
             phone_number="9999999999",
@@ -219,12 +219,17 @@ class RegistrationTests(TestCase):
             upi_id="alice@upi",
             has_qualifying_certificate=False,
         )
-        self.assertEqual(profile.category, AmbassadorCategory.STUDENT)
+        self.assertEqual(profile.category, AmbassadorCategory.OTHER)
+        profile.refresh_from_db()
+        self.assertEqual(profile.category, AmbassadorCategory.OTHER)
         self.assertEqual(profile.status, AmbassadorStatus.PENDING)
         self.assertEqual(user.role, User.Role.AMBASSADOR)
         self.assertIsNone(profile.referral_code)
+        self.assertEqual(
+            policy.referral_reward_rate(profile.category, 0), Decimal("50.00")
+        )
 
-    def test_other_ambassador_with_verified_certificate(self):
+    def test_yes_answer_assigns_student_category_with_verified_certificate(self):
         # Create a real certificate owned by a student with this email.
         from certificates.models import Certificate, CertificateTemplate
         from campaigns.tests import make_batch, make_campaign, make_program
@@ -272,9 +277,15 @@ class RegistrationTests(TestCase):
             has_qualifying_certificate=True,
             claimed_certificate_number=cert.certificate_number,
         )
-        self.assertEqual(profile.category, AmbassadorCategory.OTHER)
+        self.assertEqual(profile.category, AmbassadorCategory.STUDENT)
+        profile.refresh_from_db()
+        self.assertEqual(profile.category, AmbassadorCategory.STUDENT)
+        self.assertTrue(profile.has_qualifying_certificate)
         self.assertEqual(profile.verified_certificate, cert)
         self.assertFalse(profile.needs_manual_review)
+        self.assertEqual(
+            policy.referral_reward_rate(profile.category, 0), Decimal("0.00")
+        )
 
     def test_unverified_certificate_flagged_for_manual_review(self):
         user, profile = register_ambassador(
@@ -288,9 +299,36 @@ class RegistrationTests(TestCase):
             has_qualifying_certificate=True,
             claimed_certificate_number="CA-2026-NOPE-99999",
         )
-        self.assertEqual(profile.category, "")
+        self.assertEqual(profile.category, AmbassadorCategory.STUDENT)
         self.assertTrue(profile.needs_manual_review)
         self.assertEqual(profile.status, AmbassadorStatus.PENDING)
+
+    def test_unrelated_registration_fields_do_not_change_category(self):
+        _, first = register_ambassador(
+            full_name="Alice Amb",
+            phone_number="9999999999",
+            email="alice-fields@example.com",
+            username="alicefields",
+            password="s3curePass!",
+            payment_method=PaymentMethod.UPI,
+            upi_id="alice@upi",
+            has_qualifying_certificate=False,
+        )
+        _, second = register_ambassador(
+            full_name="Bob Different",
+            phone_number="8888888888",
+            email="bob-fields@example.com",
+            username="bobfields",
+            password="s3curePass!",
+            payment_method=PaymentMethod.BANK,
+            bank_name="Test Bank",
+            account_holder_name="Bob Different",
+            account_number="1234567890",
+            bank_ifsc="TEST0000123",
+            has_qualifying_certificate=False,
+        )
+        self.assertEqual(first.category, AmbassadorCategory.OTHER)
+        self.assertEqual(second.category, AmbassadorCategory.OTHER)
 
     def test_duplicate_email_rejected(self):
         register_ambassador(
@@ -793,6 +831,26 @@ class ManagerAuthorizationTests(TestCase):
         self.assertContains(empty_response, "No ambassadors found.")
         self.assertContains(empty_response, "text-center text-white-50 py-4")
 
+    def test_manager_lists_saved_category_for_no_certificate_answer(self):
+        _, profile = register_ambassador(
+            full_name="Other Category Applicant",
+            phone_number="7777777777",
+            email="other-category@example.com",
+            username="othercategory",
+            password="s3curePass!",
+            payment_method=PaymentMethod.UPI,
+            upi_id="other@upi",
+            has_qualifying_certificate=False,
+        )
+        self.client.force_login(self.manager)
+
+        other_response = self.client.get(reverse("ambassadors:manager_other_list"))
+        self.assertContains(other_response, profile.full_name)
+        self.assertContains(other_response, "Other Ambassador")
+
+        student_response = self.client.get(reverse("ambassadors:manager_student_list"))
+        self.assertNotContains(student_response, profile.full_name)
+
     def test_student_denied_manager_dashboard(self):
         self.client.force_login(self.other)
         response = self.client.get(reverse("ambassadors:manager_dashboard"))
@@ -833,6 +891,51 @@ class PublicPagesTests(TestCase):
         self.assertEqual(response.content.count(b'name="upi_id"'), 1)
         self.assertEqual(response.content.count(b'name="bank_name"'), 1)
         self.assertNotContains(response, 'type="radio" name="payment_method"')
+
+    def test_registration_answer_is_required_and_choice_limited(self):
+        from .forms import AmbassadorRegistrationForm
+
+        data = {
+            "full_name": "Test Ambassador",
+            "phone_number": "9999999999",
+            "email": "answer-validation@example.com",
+            "username": "answer-validation",
+            "password1": "Safe-test-password-2026",
+            "password2": "Safe-test-password-2026",
+            "payment_method": PaymentMethod.UPI,
+            "upi_id": "test@upi",
+        }
+
+        missing_answer = AmbassadorRegistrationForm(data=data)
+        self.assertFalse(missing_answer.is_valid())
+        self.assertIn("has_qualifying_certificate", missing_answer.errors)
+
+        invalid_answer = AmbassadorRegistrationForm(
+            data={**data, "has_qualifying_certificate": "maybe"}
+        )
+        self.assertFalse(invalid_answer.is_valid())
+        self.assertIn("has_qualifying_certificate", invalid_answer.errors)
+
+    def test_registration_saves_answer_category_and_ignores_submitted_category(self):
+        response = self.client.post(
+            reverse("ambassadors:register"),
+            {
+                "full_name": "No Certificate Applicant",
+                "phone_number": "9999999999",
+                "email": "no-certificate@example.com",
+                "username": "nocertificate",
+                "password1": "Safe-test-password-2026",
+                "password2": "Safe-test-password-2026",
+                "payment_method": PaymentMethod.UPI,
+                "upi_id": "no@upi",
+                "has_qualifying_certificate": "no",
+                "category": AmbassadorCategory.STUDENT,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        profile = AmbassadorProfile.objects.get(user__email="no-certificate@example.com")
+        self.assertFalse(profile.has_qualifying_certificate)
+        self.assertEqual(profile.category, AmbassadorCategory.OTHER)
 
     def test_registration_form_keeps_only_selected_payment_details(self):
         from .forms import AmbassadorRegistrationForm

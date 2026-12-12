@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Terms and conditions{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <nav aria-label="Breadcrumb" class="mb-3">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Terms and conditions</li>
+      </ol>
+    </nav>
+
+    <h1 class="h2 mb-4">Terms and conditions</h1>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <p class="text-white-50">
+          These terms govern your use of the CodeAxis platform. By registering
+          or participating in an internship campaign you agree to them.
+        </p>
+
+        <h2 class="h5 mt-4">Accounts</h2>
+        <ul>
+          <li>Registration requires accurate information; accounts are activated after administrator review.</li>
+          <li>You are responsible for keeping your credentials confidential and for activity under your account.</li>
+          <li>One person may not hold multiple active student accounts for the same identity.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">Participation</h2>
+        <ul>
+          <li>Enrollment is per campaign and batch; eligibility rules and any published pricing apply at enrollment.</li>
+          <li>Project submissions must be your own work (or properly attributed where collaboration is allowed by the campaign).</li>
+          <li>Examinations must be taken individually; any attempt to share questions or answers is grounds for removal.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">Certificates</h2>
+        <ul>
+          <li>Certificates are issued only after project approval, passing the examination and payment verification, as described in the <a href="{% url 'core:certificate_policy' %}" class="link-light">certificate policy</a>.</li>
+          <li>Certificates may be revoked if the underlying work or payment is later found to be fraudulent.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">Payments</h2>
+        <ul>
+          <li>Prices are those published on the campaign/batch at the time of enrollment; historical prices are preserved.</li>
+          <li>Refunds are handled as described in the <a href="{% url 'core:refunds' %}" class="link-light">refund policy</a>.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">Platform availability</h2>
+        <p class="mb-0">
+          We work to keep CodeAxis available and secure, but we may perform
+          maintenance or restrict access when required for security or legal
+          reasons.
+        </p>
+
+        <h2 class="h5 mt-4">Contact</h2>
+        <p class="mb-0">
+          Questions about these terms? Use the <a href="{% url 'core:contact' %}" class="link-light">contact form</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

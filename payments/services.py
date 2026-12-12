@@ -7,17 +7,36 @@ Rules enforced here:
 - verification is a manual administrator action
 - duplicate transaction references are detected
 - the enrollment's payment_status always mirrors the payment status
-"""
-import os
-from decimal import Decimal
 
+Also hosts the certification payment notification (payment-notification
+spec): eligibility-checked automatic/manual sending of the payment request
+email with the real configured QR image attached.
+"""
+import logging
+import os
+import urllib.request
+from decimal import Decimal
+from io import BytesIO
+from urllib.parse import urljoin
+
+from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
+from audit.models import AuditLog
 from audit.services import log_audit
+from certificates.services import certification_payment_eligibility
 from enrollments.models import Enrollment
-from notifications.services import WorkflowEvent, emit_workflow_event
+from examinations.models import ExamAttempt
+from notifications.services import (
+    EmailDeliveryLog,
+    WorkflowEvent,
+    emit_workflow_event,
+)
+from projects.models import ProjectAllocation
 
 from .models import Payment
 
@@ -431,3 +450,388 @@ def reject_payment(
         request=request,
     )
     return payment
+
+
+# --- Certification payment notification (payment-notification spec) --------
+
+logger = logging.getLogger(__name__)
+
+CERTIFICATION_PAYMENT_SUBJECT = (
+    "Your CodeAxis Certification Eligibility Is Confirmed \u2013 "
+    "Complete Your Payment"
+)
+PAYMENT_QR_FILENAME = "codeaxis_payment_qr.png"
+DEFAULT_PAYMENT_INSTRUCTIONS = (
+    "Pay the certification fee using the CodeAxis payment QR code, then "
+    "upload your payment proof from My payments on your dashboard."
+)
+
+
+class PaymentQRImageError(ValueError):
+    """The configured payment QR image is missing or unreadable."""
+
+
+def configured_payment_qr_url() -> str:
+    """``PAYMENT_QR_IMAGE_URL`` with inline ``#`` comments stripped."""
+    url = (settings.PAYMENT_QR_IMAGE_URL or "").strip()
+    if "#" in url:
+        url = url.split("#", maxsplit=1)[0].rstrip()
+    return url
+
+
+def _qr_as_png(data: bytes) -> bytes:
+    """Validate the QR image and normalise it to PNG bytes.
+
+    The configured asset may carry a ``.png`` name while being JPEG data;
+    the email attachment must be a genuine, readable PNG so the filename
+    and mimetype always match the content.
+    """
+    try:
+        image = Image.open(BytesIO(data))
+        image.load()
+    except Exception as exc:
+        raise PaymentQRImageError(
+            f"The configured payment QR image is not a readable image ({exc})."
+        ) from exc
+    if image.format == "PNG":
+        return data
+    if image.mode not in ("RGB", "RGBA", "L", "P"):
+        image = image.convert("RGB")
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def resolve_payment_qr_image() -> bytes:
+    """Load the real configured CodeAxis payment QR image as PNG bytes.
+
+    Resolution order:
+    1. A ``/static/...`` path inside ``PAYMENT_QR_IMAGE_URL`` is read from
+       the staticfiles finders (the same asset the site serves - no
+       network access required).
+    2. Any other absolute http(s) URL is downloaded with a short timeout.
+
+    Raises :class:`PaymentQRImageError` with a clear message otherwise.
+    Callers must never send the payment email with a missing or broken
+    QR image.
+    """
+    url = configured_payment_qr_url()
+    if not url:
+        raise PaymentQRImageError(
+            "PAYMENT_QR_IMAGE_URL is not configured, so the payment QR "
+            "image cannot be attached."
+        )
+
+    data = None
+    path = url.split("?", 1)[0]
+    if "/static/" in path:
+        static_name = path.split("/static/", 1)[1].lstrip("/")
+        found = finders.find(static_name)
+        if found:
+            with open(found, "rb") as handle:
+                data = handle.read()
+    if data is None and url.startswith(("http://", "https://")):
+        try:
+            with urllib.request.urlopen(url, timeout=10) as response:
+                data = response.read()
+        except Exception as exc:
+            raise PaymentQRImageError(
+                "The configured payment QR image could not be downloaded "
+                f"({exc})."
+            ) from exc
+    if not data:
+        raise PaymentQRImageError(
+            "The configured payment QR image could not be located. Check "
+            "PAYMENT_QR_IMAGE_URL and the static asset, then retry."
+        )
+    return _qr_as_png(data)
+
+
+def _certification_payment_context(enrollment) -> dict:
+    """Dynamic student/program/payment details for the email (no hardcoding)."""
+    student = enrollment.student
+    batch = enrollment.batch
+    passed_attempt = (
+        ExamAttempt.objects.filter(
+            assignment__enrollment=enrollment, passed=True
+        )
+        .select_related("assignment__template")
+        .order_by("-submitted_at")
+        .first()
+    )
+    approved_allocation = (
+        ProjectAllocation.objects.filter(
+            enrollment=enrollment,
+            status=ProjectAllocation.Status.APPROVED,
+        )
+        .select_related("project_template")
+        .first()
+    )
+    payment_page_url = urljoin(
+        settings.SITE_BASE_URL.rstrip("/") + "/",
+        reverse("payments:my_payments"),
+    )
+    return {
+        "student_name": student.full_name,
+        "student_email": student.user.email,
+        "enrollment_number": enrollment.enrollment_number,
+        "program_name": batch.program.name,
+        "batch_name": batch.name,
+        "project_title": (
+            approved_allocation.project_template.title
+            if approved_allocation
+            else ""
+        ),
+        "exam_title": (
+            passed_attempt.assignment.template.title if passed_attempt else ""
+        ),
+        "exam_percentage": (
+            f"{passed_attempt.percentage:g}" if passed_attempt else ""
+        ),
+        "final_amount": str(enrollment.final_price_snapshot),
+        "currency": enrollment.currency_snapshot,
+        "payment_instructions": (
+            settings.PAYMENT_INSTRUCTIONS or DEFAULT_PAYMENT_INSTRUCTIONS
+        ),
+        "payment_qr_url": configured_payment_qr_url(),
+        "payment_page_url": payment_page_url,
+    }
+
+
+def _certification_payment_message(context: dict) -> str:
+    """Plain-text body (also the fallback when no email template is active)."""
+    exam_line = context["exam_title"] or "the certification examination"
+    if context["exam_percentage"]:
+        exam_line += f" ({context['exam_percentage']}%)"
+    qr_line = f"attached as {PAYMENT_QR_FILENAME}"
+    if context["payment_qr_url"]:
+        qr_line += f", also available at {context['payment_qr_url']}"
+    return (
+        f"Hello {context['student_name']},\n\n"
+        "Congratulations! Your CodeAxis certification eligibility is "
+        "confirmed - your project has been approved and you have passed "
+        "the certification examination.\n\n"
+        f"Enrollment: {context['enrollment_number']}\n"
+        f"Registered email: {context['student_email']}\n"
+        f"Program: {context['program_name']} ({context['batch_name']})\n"
+        f"Project: {context['project_title'] or 'approved'}\n"
+        f"Examination: {exam_line} - passed\n\n"
+        f"Certification payment due: {context['final_amount']} "
+        f"{context['currency']}\n\n"
+        "To complete your payment:\n"
+        f"1. Scan the CodeAxis payment QR code ({qr_line}).\n"
+        "2. Upload your payment proof from My payments on your dashboard: "
+        f"{context['payment_page_url']}\n\n"
+        f"{context['payment_instructions']}\n\n"
+        "- The CodeAxis team"
+    )
+
+
+def _audit_manual_payment_email(
+    enrollment, *, actor, request, result_status, description, new_value=None
+) -> None:
+    log_audit(
+        action="CERTIFICATION_PAYMENT_EMAIL",
+        request=request,
+        user=actor,
+        entity=enrollment,
+        description=description,
+        result_status=result_status,
+        new_value=new_value
+        or {"sending_method": EmailDeliveryLog.SendingMethod.MANUAL},
+    )
+
+
+def _record_qr_failure(
+    enrollment, *, error: str, sending_method, initiated_by
+) -> EmailDeliveryLog:
+    """Persist a clearly-reported failure when the QR image is unavailable."""
+    return EmailDeliveryLog.objects.create(
+        event=WorkflowEvent.CERTIFICATION_PAYMENT,
+        recipient=enrollment.student.user.email,
+        subject=CERTIFICATION_PAYMENT_SUBJECT[:255],
+        status=EmailDeliveryLog.Status.FAILED,
+        last_error=error[:2000],
+        enrollment=enrollment,
+        sending_method=sending_method,
+        initiated_by=initiated_by,
+    )
+
+
+def send_certification_payment_email(
+    enrollment,
+    *,
+    sending_method: str = EmailDeliveryLog.SendingMethod.AUTOMATIC,
+    actor=None,
+    request=None,
+    allow_duplicate: bool = False,
+) -> bool:
+    """Send the certification payment email with the real QR image attached.
+
+    Server-side eligibility is always re-checked first. Automatic sends are
+    idempotent: at most one delivered email per enrollment (unless
+    ``allow_duplicate`` is set, which the administrator resend uses).
+
+    Returns True only after the email backend confirms delivery. Manual
+    (administrator) sends raise ``ValueError`` with a user-facing reason on
+    any failure so the UI never shows a false success; automatic sends
+    never raise.
+    """
+    automatic = sending_method == EmailDeliveryLog.SendingMethod.AUTOMATIC
+    student = enrollment.student
+
+    result = certification_payment_eligibility(enrollment)
+    if not result.eligible:
+        reason = " ".join(result.blocking_reasons) or "Unknown requirement."
+        if automatic:
+            return False
+        _audit_manual_payment_email(
+            enrollment,
+            actor=actor,
+            request=request,
+            result_status=AuditLog.ResultStatus.DENIED,
+            description=(
+                f"Certification payment email blocked for "
+                f"{enrollment.enrollment_number}: {reason}"
+            ),
+            new_value={"eligible": False, "missing": result.missing},
+        )
+        raise ValueError(
+            "Student is no longer eligible for a certification payment "
+            f"email: {reason}"
+        )
+
+    if automatic and not allow_duplicate:
+        already_sent = EmailDeliveryLog.objects.filter(
+            event=WorkflowEvent.CERTIFICATION_PAYMENT,
+            enrollment=enrollment,
+            status=EmailDeliveryLog.Status.SENT,
+        ).exists()
+        if already_sent:
+            return False
+
+    try:
+        qr_bytes = resolve_payment_qr_image()
+    except PaymentQRImageError as exc:
+        _record_qr_failure(
+            enrollment,
+            error=str(exc),
+            sending_method=sending_method,
+            initiated_by=actor,
+        )
+        if automatic:
+            logger.error(
+                "Certification payment email for enrollment %s not sent: %s",
+                enrollment.enrollment_number,
+                exc,
+            )
+            return False
+        _audit_manual_payment_email(
+            enrollment,
+            actor=actor,
+            request=request,
+            result_status=AuditLog.ResultStatus.FAILURE,
+            description=(
+                f"Certification payment email for "
+                f"{enrollment.enrollment_number} failed - QR image "
+                f"unavailable: {exc}"
+            ),
+            new_value={"qr_error": str(exc)[:500]},
+        )
+        raise
+
+    context = _certification_payment_context(enrollment)
+    success = emit_workflow_event(
+        WorkflowEvent.CERTIFICATION_PAYMENT,
+        recipient=student.user.email,
+        subject=CERTIFICATION_PAYMENT_SUBJECT,
+        message=_certification_payment_message(context),
+        context=context,
+        attachments=[(PAYMENT_QR_FILENAME, qr_bytes, "image/png")],
+        notification_recipient=student.user,
+        notification_message=(
+            f"You are eligible for certification. Complete your payment of "
+            f"{context['final_amount']} {context['currency']} to receive "
+            f"your certificate."
+        ),
+        notification_link=reverse("payments:my_payments"),
+        enrollment=enrollment,
+        sending_method=sending_method,
+        initiated_by=actor,
+        request=request,
+    )
+    if automatic:
+        return success
+
+    if success:
+        _audit_manual_payment_email(
+            enrollment,
+            actor=actor,
+            request=request,
+            result_status=AuditLog.ResultStatus.SUCCESS,
+            description=(
+                f"Certification payment email sent to "
+                f"{student.user.email} for "
+                f"{enrollment.enrollment_number}."
+            ),
+            new_value={
+                "recipient": student.user.email,
+                "amount": context["final_amount"],
+                "currency": context["currency"],
+            },
+        )
+        return True
+
+    last_error = (
+        EmailDeliveryLog.objects.filter(
+            event=WorkflowEvent.CERTIFICATION_PAYMENT, enrollment=enrollment
+        )
+        .order_by("-created_at")
+        .values_list("last_error", flat=True)
+        .first()
+        or "Unknown email backend error."
+    )
+    _audit_manual_payment_email(
+        enrollment,
+        actor=actor,
+        request=request,
+        result_status=AuditLog.ResultStatus.FAILURE,
+        description=(
+            f"Certification payment email for "
+            f"{enrollment.enrollment_number} failed: {last_error}"
+        ),
+        new_value={"error": last_error[:500]},
+    )
+    raise ValueError(f"Email sending failed: {last_error}")
+
+
+def maybe_send_certification_payment_email(enrollment, *, request=None) -> bool:
+    """Automatic trigger used after quiz grading and project approval.
+
+    - re-fetches the enrollment so only committed state is evaluated,
+    - fires only while the certification payment is still pending,
+    - idempotent: never duplicates a delivered notification,
+    - never raises, so a notification problem can never affect the
+      workflow that triggered it (quiz results, project approvals).
+    """
+    try:
+        fresh = (
+            Enrollment.objects.select_related("student__user", "batch__program")
+            .filter(pk=enrollment.pk)
+            .first()
+        )
+        if fresh is None:
+            return False
+        if fresh.payment_status != Enrollment.PaymentStatus.PENDING:
+            return False
+        return send_certification_payment_email(
+            fresh,
+            sending_method=EmailDeliveryLog.SendingMethod.AUTOMATIC,
+            request=request,
+        )
+    except Exception:
+        logger.exception(
+            "Automatic certification payment email failed for enrollment %s",
+            getattr(enrollment, "pk", None),
+        )
+        return False

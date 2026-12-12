@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}{{ template.title }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ template.title }}</h1>
+        <p class="text-white-50 mb-0">
+          {{ assignment.question_count }} questions
+          &middot; {{ template.time_limit_minutes }} minutes
+          &middot; pass mark {{ template.passing_percentage }}%
+        </p>
+      </div>
+      <a href="{% url 'examinations:my_exams' %}" class="btn btn-outline-light btn-sm">&larr; My examinations</a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <h2 class="h6 text-uppercase text-primary mb-0">Before you start</h2>
+              {% if assignment.status == "COMPLETED" %}
+              <span class="badge text-bg-success">{{ assignment.get_status_display }}</span>
+              {% elif assignment.status == "IN_PROGRESS" %}
+              <span class="badge text-bg-info">{{ assignment.get_status_display }}</span>
+              {% else %}
+              <span class="badge text-bg-secondary">{{ assignment.get_status_display }}</span>
+              {% endif %}
+            </div>
+            {% if template.instructions %}
+            <p class="small">{{ template.instructions|linebreaksbr }}</p>
+            {% endif %}
+            <ul class="small mb-0">
+              <li>The timer starts immediately and cannot be paused.</li>
+              <li>Answers are saved only when you submit the exam.</li>
+              <li>You have {{ remaining }} attempt{{ remaining|pluralize:"s" }} remaining ({{ template.maximum_attempts }} total).</li>
+              <li>Scoring happens on the server; you cannot see correct answers until after you submit.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Your attempts</h2>
+            <div class="table-responsive">
+              <table class="table table-dark table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Started</th>
+                    <th>Status</th>
+                    <th>Score</th>
+                    <th>Result</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for attempt in attempts %}
+                  <tr>
+                    <td>{{ attempt.attempt_number }}</td>
+                    <td class="small text-white-50">{{ attempt.started_at|date:"d M Y H:i" }}</td>
+                    <td>
+                      {% if attempt.status == "GRADED" %}
+                      <span class="badge text-bg-success">{{ attempt.get_status_display }}</span>
+                      {% elif attempt.status == "EXPIRED" %}
+                      <span class="badge text-bg-danger">{{ attempt.get_status_display }}</span>
+                      {% elif attempt.status == "IN_PROGRESS" %}
+                      <span class="badge text-bg-info">{{ attempt.get_status_display }}</span>
+                      {% else %}
+                      <span class="badge text-bg-secondary">{{ attempt.get_status_display }}</span>
+                      {% endif %}
+                    </td>
+                    <td class="small">
+                      {% if attempt.status == "GRADED" or attempt.status == "EXPIRED" %}
+                      {{ attempt.marks_obtained }}/{{ attempt.total_marks }} ({{ attempt.percentage }}%)
+                      {% else %}-{% endif %}
+                    </td>
+                    <td>
+                      {% if attempt.status == "GRADED" or attempt.status == "EXPIRED" %}
+                      {% if attempt.passed %}<span class="badge text-bg-success">Passed</span>{% else %}<span class="badge text-bg-danger">Not passed</span>{% endif %}
+                      {% else %}-{% endif %}
+                    </td>
+                    <td class="text-end">
+                      {% if attempt.status == "GRADED" or attempt.status == "EXPIRED" %}
+                      <a class="btn btn-sm btn-outline-light" href="{% url 'examinations:attempt_result' pk=attempt.pk %}">Result</a>
+                      {% elif attempt.status == "IN_PROGRESS" %}
+                      <a class="btn btn-sm btn-accent" href="{% url 'examinations:attempt' pk=attempt.pk %}">Resume</a>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="6" class="text-center text-white-50 py-3">No attempts yet.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        {% if can_start %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Start your exam</h2>
+            <p class="small text-white-50">
+              Once started you will have {{ template.time_limit_minutes }} minutes to answer all
+              {{ assignment.question_count }} questions and submit.
+            </p>
+            <form method="post" action="{% url 'examinations:my_exam_detail' pk=assignment.pk %}"
+                  onsubmit="return confirm('Start the exam now? The timer begins immediately.');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-accent w-100">Start exam</button>
+            </form>
+          </div>
+        </div>
+        {% else %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Not available</h2>
+            <p class="small text-white-50 mb-0">
+              {% if assignment.status == "COMPLETED" %}
+              This examination is complete.
+              {% elif remaining <= 0 %}
+              You have used all your attempts.
+              {% else %}
+              This examination is {{ assignment.get_status_display|lower }} and cannot be started right now.
+              {% endif %}
+            </p>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

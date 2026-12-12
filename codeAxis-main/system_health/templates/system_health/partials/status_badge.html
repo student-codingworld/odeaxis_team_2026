@@ -1,0 +1,14 @@
+{# Usage: {% include "system_health/partials/status_badge.html" with badge_status=result.status %} #}
+{% if badge_status == "HEALTHY" %}
+<span class="badge text-bg-success">Healthy</span>
+{% elif badge_status == "WARNING" %}
+<span class="badge text-bg-warning">Warning</span>
+{% elif badge_status == "CRITICAL" %}
+<span class="badge text-bg-danger">Critical</span>
+{% elif badge_status == "UNAVAILABLE" %}
+<span class="badge text-bg-danger">Unavailable</span>
+{% elif badge_status == "NOT_CONFIGURED" or badge_status == "NOT_CHECKED" %}
+<span class="badge text-bg-info">{% if badge_status == "NOT_CHECKED" %}Not checked{% else %}Not configured{% endif %}</span>
+{% else %}
+<span class="badge text-bg-secondary">Unknown</span>
+{% endif %}

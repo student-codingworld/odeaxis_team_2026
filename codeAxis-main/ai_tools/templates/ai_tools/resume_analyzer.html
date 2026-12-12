@@ -1,0 +1,329 @@
+{% extends "ai_tools/tool_base.html" %}
+
+{% block tool_body %}
+<div class="row g-4 mt-2">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Analyse your resume for a target role</h2>
+        <p class="small text-muted">
+          Upload a PDF or DOCX resume and choose a target role. Guest
+          analyses are processed in memory and are not permanently stored.
+        </p>
+
+        {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.resume.id_for_label }}">
+              {{ form.resume.label }}
+            </label>
+            {{ form.resume }}
+            {% for err in form.resume.errors %}
+            <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.target_role.id_for_label }}">
+                {{ form.target_role.label }}
+              </label>
+              {{ form.target_role }}
+              {% for err in form.target_role.errors %}
+              <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="{{ form.experience_level.id_for_label }}">
+                {{ form.experience_level.label }}
+              </label>
+              {{ form.experience_level }}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.job_description.id_for_label }}">
+              {{ form.job_description.label }}
+            </label>
+            {{ form.job_description }}
+            {% if form.job_description.help_text %}
+            <div class="form-text">{{ form.job_description.help_text }}</div>
+            {% endif %}
+            {% for err in form.job_description.errors %}
+            <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <button type="submit" class="btn btn-accent">
+            <i class="bi bi-stars" aria-hidden="true"></i> Analyse for role
+          </button>
+        </form>
+      </div>
+    </div>
+
+    {% if report %}
+    <div class="card shadow-sm mt-4" id="analyzer-report">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+          <h2 class="h5 mb-0">Report for {{ report.role_label }}</h2>
+          <div class="d-flex gap-2 flex-wrap">
+            <span class="badge {% if report.overall_resume_score >= 70 %}text-bg-success{% elif report.overall_resume_score >= 45 %}text-bg-warning{% else %}text-bg-danger{% endif %} fs-6">
+              Resume score: {{ report.overall_resume_score }} / 100
+            </span>
+            <span class="badge text-bg-primary fs-6">
+              Role match (estimate): {{ report.role_match_percent }}%
+            </span>
+          </div>
+        </div>
+        <p class="small text-muted mb-2">
+          The role match is an estimate of how well the
+          <em>provided resume text</em> aligns with CodeAxis criteria for
+          this role. It is not a probability of being hired.
+        </p>
+        {% if ats_report %}
+        <p class="small text-muted mb-0">
+          Overall ATS score from the same scan:
+          <strong>{{ ats_report.overall }} / 100</strong>
+          (<a href="#ats-report-detail">component breakdown</a>).
+        </p>
+        {% endif %}
+
+        {% if report.jd_keyword_coverage is not None %}
+        <p class="small mt-2 mb-0">
+          Job-description keyword coverage:
+          <strong>{{ report.jd_keyword_coverage }}%</strong>
+        </p>
+        {% endif %}
+
+        <div class="row g-3 mt-1">
+          <div class="col-md-6">
+            <h3 class="h6">Detected strengths</h3>
+            {% if report.strengths %}
+            <ul class="small mb-0">
+              {% for strength in report.strengths %}
+              <li>{{ strength }}</li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="small text-muted mb-0">
+              No clear role-specific strengths were detected in the
+              provided resume.
+            </p>
+            {% endif %}
+          </div>
+          <div class="col-md-6">
+            <h3 class="h6">Gaps and weak areas</h3>
+            {% if report.weak_sections %}
+            <ul class="small mb-0">
+              {% for gap in report.weak_sections %}
+              <li>{{ gap }}</li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="small text-muted mb-0">
+              No major structural gaps were detected for this role.
+            </p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="row g-3 mt-1">
+          <div class="col-md-6">
+            <h3 class="h6">Required skills</h3>
+            <p class="small mb-1">
+              Detected:
+              {% for s in report.detected_required %}
+              <span class="badge text-bg-success">{{ s }}</span>
+              {% empty %}
+              <span class="text-muted">none detected</span>
+              {% endfor %}
+            </p>
+            <p class="small mb-0">
+              Not demonstrated in the provided resume:
+              {% for s in report.missing_required %}
+              <span class="badge text-bg-danger">{{ s }}</span>
+              {% empty %}
+              <span class="text-muted">none</span>
+              {% endfor %}
+            </p>
+          </div>
+          <div class="col-md-6">
+            <h3 class="h6">Preferred skills</h3>
+            <p class="small mb-1">
+              Detected:
+              {% for s in report.detected_preferred %}
+              <span class="badge text-bg-success">{{ s }}</span>
+              {% empty %}
+              <span class="text-muted">none detected</span>
+              {% endfor %}
+            </p>
+            <p class="small mb-0">
+              Not demonstrated:
+              {% for s in report.missing_preferred %}
+              <span class="badge text-bg-secondary">{{ s }}</span>
+              {% empty %}
+              <span class="text-muted">none</span>
+              {% endfor %}
+            </p>
+          </div>
+        </div>
+
+        {% if report.keywords_to_consider %}
+        <h3 class="h6 mt-3">Keywords to consider (only where truthful)</h3>
+        <div class="d-flex flex-wrap gap-1">
+          {% for kw in report.keywords_to_consider %}
+          <span class="badge text-bg-secondary">{{ kw }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <h3 class="h6 mt-3">Prioritised next steps</h3>
+        {% if report.recommendations %}
+        <ol class="list-group list-group-numbered">
+          {% for rec in report.recommendations %}
+          <li class="list-group-item d-flex justify-content-between align-items-start">
+            <div class="ms-2 me-auto">
+              <div class="fw-bold">
+                {{ rec.action }}
+                <span class="text-warning ms-1" aria-label="{{ rec.stars }} out of 5 priority stars">
+                  {% for i in "12345" %}
+                    {% if forloop.counter <= rec.stars %}&#9733;{% else %}&#9734;{% endif %}
+                  {% endfor %}
+                </span>
+              </div>
+              <div class="small text-muted">{{ rec.explanation }}</div>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}
+        <p class="small text-muted">
+          No high-priority gaps were detected for this role in the
+          provided resume.
+        </p>
+        {% endif %}
+
+        <h3 class="h6 mt-3">Suggested portfolio projects</h3>
+        <div class="row g-3">
+          {% for project in report.portfolio_projects %}
+          <div class="col-md-4">
+            <div class="border rounded p-3 h-100">
+              <h4 class="h6">{{ project.title }}</h4>
+              <p class="small text-muted mb-1">{{ project.why }}</p>
+              <p class="small mb-0">
+                Skills:
+                {% for s in project.skills %}
+                <span class="badge text-bg-primary">{{ s }}</span>
+                {% endfor %}
+              </p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <h3 class="h6 mt-3">Relevant certification options</h3>
+        <ul class="small mb-0">
+          {% for option in report.certification_options %}
+          <li>{{ option }}</li>
+          {% endfor %}
+        </ul>
+
+        <h3 class="h6 mt-3">Recommended CodeAxis programs</h3>
+        {% if report.program_recommendations %}
+        <div class="list-group">
+          {% for program in report.program_recommendations %}
+          <a href="{{ program.url }}" class="list-group-item list-group-item-action">
+            <div class="d-flex w-100 justify-content-between">
+              <h4 class="h6 mb-1">{{ program.name }}</h4>
+              <small class="text-muted">{{ program.duration_text }}</small>
+            </div>
+            <p class="small mb-1">{{ program.short_description }}</p>
+            <p class="small text-muted mb-0">{{ program.reason }}</p>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="small text-muted mb-1">
+          No configured CodeAxis program currently matches these gaps.
+          Free next steps you can take today:
+        </p>
+        <ul class="small mb-0">
+          {% for step in free_next_steps %}
+          <li>{{ step }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+
+        <p class="small text-muted mt-3 mb-0">
+          Recommendations are informative. Purchasing a CodeAxis program
+          does not guarantee an internship or job. Skills listed as
+          "not demonstrated" may still be skills you possess - they were
+          simply not visible in the provided resume text.
+        </p>
+      </div>
+    </div>
+
+    {% if ats_report %}
+    <div class="card shadow-sm mt-4" id="ats-report-detail">
+      <div class="card-body">
+        <h2 class="h6">ATS component breakdown</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Component</th>
+                <th scope="col" style="width: 5rem;">Score</th>
+                <th scope="col">What it measures</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for component in ats_report.components %}
+              <tr>
+                <td>{{ component.label }}</td>
+                <td>
+                  <span class="badge {% if component.score >= 70 %}text-bg-success{% elif component.score >= 45 %}text-bg-warning{% else %}text-bg-danger{% endif %}">
+                    {{ component.score|floatformat:0 }}
+                  </span>
+                </td>
+                <td class="small">{{ component.explanation }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">What you get</h2>
+        <ul class="small mb-0">
+          <li>Overall resume score</li>
+          <li>Estimated target-role match</li>
+          <li>Strengths and skill gaps</li>
+          <li>Star-priority next steps (1&ndash;5)</li>
+          <li>Portfolio project ideas</li>
+          <li>Real CodeAxis program recommendations</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <h2 class="h6">Just need a quick ATS scan?</h2>
+        <p class="small text-muted mb-2">
+          The ATS Resume Checker gives compatibility, formatting and
+          keyword scores without choosing a role.
+        </p>
+        <a class="btn btn-outline-light btn-sm" href="{% url 'ai_tools:ats_resume_checker' %}">
+          Open the ATS Resume Checker
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

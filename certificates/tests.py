@@ -4,15 +4,24 @@ duplicate prevention, historical snapshots, revocation, reissue, public
 QR/number verification and downloads."""
 import shutil
 import tempfile
+from io import BytesIO
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+import pymupdf
+from PIL import Image
+from pypdf import PdfReader
+from reportlab.pdfgen import canvas
+
 from audit.models import AuditLog
 from campaigns.tests import make_batch, make_campaign, make_program, make_user
 from enrollments.models import Enrollment
@@ -51,11 +60,40 @@ from .services import (
     revoke_certificate,
     transition_template,
 )
-from .rendering import LANDSCAPE_SIZE, make_qr_png_bytes, render_certificate_image
+from .layouts import default_pdf_layout
+from .rendering import (
+    LANDSCAPE_SIZE,
+    make_qr_png_bytes,
+    render_certificate_image,
+    render_pdf_as_jpg,
+)
 
 UserModel = get_user_model()
 
 MEDIA_ROOT = tempfile.mkdtemp(prefix="codeaxis-p10-media-")
+
+
+def make_pdf_template_upload(
+    *, pages=1, name="certificate-design.pdf", label="Original PDF design"
+):
+    buffer = BytesIO()
+    pdf_canvas = canvas.Canvas(buffer, pagesize=(720, 480))
+    pdf_canvas.setFont("Helvetica-Bold", 18)
+    pdf_canvas.drawString(40, 430, label)
+    for _ in range(pages):
+        pdf_canvas.showPage()
+    pdf_canvas.save()
+    return SimpleUploadedFile(
+        name,
+        buffer.getvalue(),
+        content_type="application/pdf",
+    )
+
+
+def make_png_upload(name):
+    buffer = BytesIO()
+    Image.new("RGBA", (40, 40), (20, 80, 180, 255)).save(buffer, format="PNG")
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
 
 
 def make_certificate_template(**overrides):
@@ -243,6 +281,147 @@ class TemplatePlaceholderTests(BaseCertificateTests):
         self.assertIn("template_code", form.errors)
 
 
+class PDFTemplateManagementTests(BaseCertificateTests):
+    def test_pdf_template_upload_and_position_controls_are_saved_as_draft(self):
+        self.client.force_login(self.manager)
+        form_data = {
+            "name": "Uploaded PDF",
+            "template_code": "UPLOADED-PDF",
+            "certificate_type": "INTERNSHIP",
+            "title": "Certificate",
+            "subtitle": "",
+            "body_text": "",
+            "footer_text": "",
+            "primary_color": "#0B2545",
+            "secondary_color": "#1B4F91",
+            "text_color": "#FF0000",
+            "signatory_name": "Authorized Person",
+            "signatory_designation": "Director",
+            "organization_name": "CodeAxis",
+            "page_orientation": "LANDSCAPE",
+            "pdf_font_family": "Times",
+            "pdf_font_style": "bold",
+            "pdf_font_size": "24",
+            "layout_student_name_x": "23",
+            "layout_student_name_y": "31",
+            "layout_student_name_font_size": "40",
+            "layout_student_name_alignment": "left",
+            "layout_logo_x": "2",
+            "layout_logo_y": "3",
+            "layout_logo_width": "11",
+            "layout_logo_height": "12",
+        }
+        form_data["pdf_template"] = make_pdf_template_upload()
+        response = self.client.post(
+            reverse("certificates:template_create"),
+            form_data,
+        )
+
+        self.assertEqual(response.status_code, 302)
+        template = CertificateTemplate.objects.get(template_code="UPLOADED-PDF")
+        self.assertEqual(template.created_by, self.manager)
+        self.assertEqual(template.content_status, ContentStatus.DRAFT)
+        self.assertTrue(template.pdf_template.name.endswith(".pdf"))
+        self.assertEqual(template.pdf_font_family, "Times")
+        self.assertEqual(template.pdf_font_style, "bold")
+        self.assertEqual(template.pdf_layout["fields"]["student_name"]["x"], 23)
+        self.assertEqual(
+            template.pdf_layout["fields"]["student_name"]["font_size"], 40
+        )
+        self.assertEqual(
+            template.pdf_layout["fields"]["student_name"]["alignment"], "left"
+        )
+        self.assertEqual(template.pdf_layout["images"]["logo"]["width"], 11)
+        self.assertEqual(Certificate.objects.count(), 0)
+
+    def test_invalid_mime_type_is_rejected(self):
+        upload = make_pdf_template_upload()
+        upload.content_type = "text/plain"
+        from .forms import CertificateTemplateForm
+
+        form = CertificateTemplateForm(
+            data={
+                "name": "Bad MIME",
+                "template_code": "BAD-MIME",
+                "certificate_type": "INTERNSHIP",
+                "title": "Certificate",
+                "organization_name": "CodeAxis",
+            },
+            files={"pdf_template": upload},
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("PDF MIME", str(form.errors["pdf_template"]))
+
+    def test_malformed_and_multi_page_pdfs_are_rejected(self):
+        malformed = SimpleUploadedFile(
+            "malformed.pdf", b"%PDF-this is not a readable PDF", "application/pdf"
+        )
+        invalid_template = CertificateTemplate(
+            name="Malformed", template_code="MALFORMED", pdf_template=malformed
+        )
+        with self.assertRaises(ValidationError):
+            invalid_template.full_clean()
+
+        multipage_template = CertificateTemplate(
+            name="Multipage",
+            template_code="MULTIPAGE",
+            pdf_template=make_pdf_template_upload(pages=2),
+        )
+        with self.assertRaises(ValidationError) as error:
+            multipage_template.full_clean()
+        self.assertIn("exactly one page", str(error.exception))
+
+    def test_pdf_larger_than_limit_is_rejected(self):
+        oversized = SimpleUploadedFile(
+            "oversized.pdf",
+            b"%PDF-" + b"x" * (10 * 1024 * 1024),
+            content_type="application/pdf",
+        )
+        template = CertificateTemplate(
+            name="Oversized",
+            template_code="OVERSIZED",
+            pdf_template=oversized,
+        )
+
+        with self.assertRaises(ValidationError) as error:
+            template.full_clean()
+        self.assertIn("10 MB or smaller", str(error.exception))
+
+    def test_sample_pdf_preview_is_protected_and_does_not_issue(self):
+        template = make_certificate_template(
+            template_code="PDF-PREVIEW",
+            pdf_template=make_pdf_template_upload(),
+        )
+        self.client.force_login(self.manager)
+        response = self.client.get(
+            reverse("certificates:template_pdf_preview", args=[template.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertIn("inline", response["Content-Disposition"])
+        self.assertTrue(response.content.startswith(b"%PDF"))
+        text = PdfReader(BytesIO(response.content)).pages[0].extract_text()
+        self.assertIn("Original PDF design", text)
+        self.assertIn("Sample Student", text)
+        self.assertIn("Sample Program", text)
+        self.assertEqual(Certificate.objects.count(), 0)
+
+    def test_invalid_layout_is_rejected(self):
+        layout = default_pdf_layout()
+        layout["fields"]["student_name"]["x"] = 101
+        template = CertificateTemplate(
+            name="Bad layout",
+            template_code="BAD-LAYOUT",
+            pdf_layout=layout,
+        )
+
+        with self.assertRaises(ValidationError) as error:
+            template.full_clean()
+        self.assertIn("0 to 100", str(error.exception))
+
+
 class TemplateLifecycleTests(BaseCertificateTests):
     def test_super_administrator_can_open_and_create_a_template(self):
         super_admin = make_user(
@@ -319,6 +498,7 @@ class TemplateLifecycleTests(BaseCertificateTests):
             reverse("certificates:template_create"),
             reverse("certificates:template_detail", args=[self.template.pk]),
             reverse("certificates:template_preview", args=[self.template.pk]),
+            reverse("certificates:template_pdf_preview", args=[self.template.pk]),
         ):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 403, url)
@@ -413,6 +593,87 @@ class IssuanceTests(BaseCertificateTests):
         )
         content = certificate.jpg_file.open("rb").read()
         self.assertTrue(content.startswith(b"\xff\xd8"))
+        pdf_content = certificate.pdf_file.open("rb").read()
+        self.assertEqual(content, render_pdf_as_jpg(pdf_content))
+
+    def test_uploaded_pdf_overlay_applies_positions_fonts_colors_and_images(self):
+        layout = default_pdf_layout()
+        layout["fields"]["student_name"].update(
+            {"x": 23, "y": 35, "font_size": 30, "alignment": "left"}
+        )
+        layout["images"]["logo"].update({"x": 2, "y": 4, "width": 10, "height": 10})
+        layout["images"]["signature"].update(
+            {"x": 12, "y": 70, "width": 10, "height": 10}
+        )
+        layout["images"]["qr"].update(
+            {"x": 82, "y": 72, "width": 10, "height": 10}
+        )
+        template = make_certificate_template(
+            template_code="PDF-OVERLAY",
+            pdf_template=make_pdf_template_upload(),
+            pdf_layout=layout,
+            pdf_font_family="Times",
+            pdf_font_style="bold",
+            text_color="#FF0000",
+            logo=make_png_upload("logo.png"),
+            signature_image=make_png_upload("signature.png"),
+        )
+
+        certificate = issue_certificate(
+            self.enrollment, template=template, actor=self.admin
+        )
+        pdf_bytes = certificate.pdf_file.open("rb").read()
+        document = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+        try:
+            page = document[0]
+            self.assertEqual(page.rect.width, 720)
+            self.assertEqual(page.rect.height, 480)
+            self.assertIn("Original PDF design", page.get_text())
+            self.assertIn("Cara Cert", page.get_text())
+            student_span = next(
+                span
+                for block in page.get_text("dict")["blocks"]
+                for line in block.get("lines", [])
+                for span in line["spans"]
+                if "Cara Cert" in span["text"]
+            )
+            self.assertEqual(student_span["font"], "Times-Bold")
+            self.assertEqual(student_span["color"], 0xFF0000)
+            self.assertAlmostEqual(student_span["bbox"][0], 720 * 0.23, delta=2)
+            self.assertAlmostEqual(student_span["bbox"][1], 480 * 0.35, delta=4)
+
+            image_rects = [
+                rect
+                for image in page.get_images(full=True)
+                for rect in page.get_image_rects(image[0])
+            ]
+            self.assertGreaterEqual(len(image_rects), 3)
+            self.assertTrue(
+                any(
+                    abs((rect.x0 + rect.x1) / 2 - 720 * 0.87) < 3
+                    and abs((rect.y0 + rect.y1) / 2 - 480 * 0.77) < 3
+                    for rect in image_rects
+                )
+            )
+        finally:
+            document.close()
+
+        jpg_bytes = certificate.jpg_file.open("rb").read()
+        self.assertEqual(jpg_bytes, render_pdf_as_jpg(pdf_bytes))
+
+    def test_render_failure_does_not_create_certificate_or_change_enrollment(self):
+        with patch(
+            "certificates.services.render_certificate_files",
+            side_effect=ValueError("PDF render failed"),
+        ):
+            with self.assertRaisesRegex(ValueError, "PDF render failed"):
+                issue_certificate(
+                    self.enrollment, template=self.template, actor=self.admin
+                )
+
+        self.assertFalse(Certificate.objects.filter(enrollment=self.enrollment).exists())
+        self.enrollment.refresh_from_db()
+        self.assertNotEqual(self.enrollment.certificate_status, "ISSUED")
 
     def test_qr_generation_and_placeholders(self):
         self.student.college_name = "Test University"
@@ -554,11 +815,40 @@ class HistoricalSnapshotTests(BaseCertificateTests):
             self.enrollment, template=self.template, actor=self.admin
         )
         pdf_before = certificate.pdf_file.open("rb").read()
+        jpg_before = certificate.jpg_file.open("rb").read()
         self.template.title = "A Totally Different Title"
         self.template.save(update_fields=["title", "updated_at"])
         certificate.refresh_from_db()
         pdf_after = certificate.pdf_file.open("rb").read()
+        jpg_after = certificate.jpg_file.open("rb").read()
         self.assertEqual(pdf_before, pdf_after)
+        self.assertEqual(jpg_before, jpg_after)
+
+    def test_pdf_reissue_uses_latest_design_without_mutating_previous_files(self):
+        self.template.pdf_template = make_pdf_template_upload()
+        self.template.save(update_fields=["pdf_template", "updated_at"])
+        original = issue_certificate(
+            self.enrollment, template=self.template, actor=self.admin
+        )
+        original_pdf = original.pdf_file.open("rb").read()
+        original_jpg = original.jpg_file.open("rb").read()
+
+        self.template.pdf_template = make_pdf_template_upload(
+            name="updated-design.pdf",
+            label="Updated PDF design",
+        )
+        self.template.save(update_fields=["pdf_template", "updated_at"])
+        replacement = reissue_certificate(original, actor=self.admin)
+
+        original.refresh_from_db()
+        self.assertEqual(original.status, Certificate.Status.REISSUED)
+        self.assertEqual(original.pdf_file.open("rb").read(), original_pdf)
+        self.assertEqual(original.jpg_file.open("rb").read(), original_jpg)
+        replacement_pdf = replacement.pdf_file.open("rb").read()
+        self.assertIn(
+            "Updated PDF design",
+            PdfReader(BytesIO(replacement_pdf)).pages[0].extract_text(),
+        )
 
 
 @override_settings(MEDIA_ROOT=MEDIA_ROOT)
@@ -710,7 +1000,10 @@ class DownloadAndViewTests(BaseCertificateTests):
             )
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response["Content-Type"], content_type)
-            self.assertTrue(response.content.startswith(magic))
+            self.assertEqual(response["Cache-Control"], "private, no-store")
+            self.assertIn("attachment", response["Content-Disposition"])
+            content = b"".join(response.streaming_content)
+            self.assertTrue(content.startswith(magic))
 
     def test_other_student_cannot_download(self):
         other = make_student("certother", "Otto Other", branch=self.program.branch)
@@ -719,6 +1012,33 @@ class DownloadAndViewTests(BaseCertificateTests):
             reverse(
                 "certificates:my_certificate_download",
                 args=[self.certificate.pk, "pdf"],
+            )
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_student_can_preview_own_certificate_inline(self):
+        self.client.force_login(self.student.user)
+        response = self.client.get(
+            reverse(
+                "certificates:my_certificate_preview",
+                args=[self.certificate.pk],
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/jpeg")
+        self.assertIn("inline", response["Content-Disposition"])
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        content = b"".join(response.streaming_content)
+        self.assertTrue(content.startswith(b"\xff\xd8"))
+
+    def test_other_student_cannot_preview_certificate(self):
+        other = make_student("certpreviewother", "Olivia Preview", branch=self.program.branch)
+        self.client.force_login(other.user)
+        response = self.client.get(
+            reverse(
+                "certificates:my_certificate_preview",
+                args=[self.certificate.pk],
             )
         )
         self.assertEqual(response.status_code, 404)
@@ -752,6 +1072,15 @@ class DownloadAndViewTests(BaseCertificateTests):
         response = self.client.get(reverse("certificates:my_certificates"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.certificate.certificate_number)
+        self.assertContains(response, "Download PDF")
+        self.assertContains(response, "Download JPG")
+        self.assertContains(
+            response,
+            reverse(
+                "certificates:my_certificate_preview",
+                args=[self.certificate.pk],
+            ),
+        )
 
     def test_admin_certificate_list_permissions(self):
         self.client.force_login(self.student.user)

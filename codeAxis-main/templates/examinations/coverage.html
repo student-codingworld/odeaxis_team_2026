@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Content coverage{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="h3 mb-1">Content coverage</h1>
+        <p class="text-white-50 mb-0">
+          Approved + active questions per program / difficulty / qualification,
+          plus active project templates. Active examination templates: {{ active_template_count }}.
+        </p>
+      </div>
+      <a href="{% url 'examinations:list' %}" class="btn btn-outline-light btn-sm">&larr; Question bank</a>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Program</th>
+              <th>Difficulty</th>
+              {% for value, label in qualification_choices %}
+              <th class="text-center">{{ label }}</th>
+              {% endfor %}
+              <th class="text-center">Questions</th>
+              <th class="text-center">Projects</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in coverage_rows %}
+            <tr>
+              <td>{{ row.program.program_code }}</td>
+              <td>{{ row.difficulty }}</td>
+              <td class="text-center">{{ row.questions_diploma }}</td>
+              <td class="text-center">{{ row.questions_bca }}</td>
+              <td class="text-center">{{ row.questions_btech }}</td>
+              <td class="text-center">{{ row.questions_other }}</td>
+              <td class="text-center">
+                {% if row.question_total > 0 %}
+                <span class="badge text-bg-success">{{ row.question_total }}</span>
+                {% else %}
+                <span class="badge text-bg-danger">0</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {% if row.project_total > 0 %}
+                <span class="badge text-bg-success">{{ row.project_total }}</span>
+                {% else %}
+                <span class="badge text-bg-secondary">0</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-center text-white-50 py-4">No active programs to report on.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Google Drive folder | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width: 720px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="h3 mb-1">Google Drive destination folder</h1>
+        <p class="text-white-50 mb-0">New uploads go to the selected folder. Existing uploaded backups are never moved or deleted.</p>
+      </div>
+      <a href="{% url 'backup_management:destination_list' %}" class="btn btn-outline-light btn-sm">&larr; Destinations</a>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-transparent fw-semibold">Current folder</div>
+      <div class="card-body">
+        {% if connection.folder_name %}
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-folder-fill text-warning fs-4" aria-hidden="true"></i>
+          <div>
+            <strong>{{ connection.folder_name }}</strong>
+            <div class="small text-white-50">ID: <code>{{ connection.folder_id|truncatechars:24 }}</code></div>
+          </div>
+        </div>
+        {% else %}
+        <span class="text-white-50">No folder selected yet.</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-transparent fw-semibold">Recommended</div>
+      <div class="card-body">
+        <p class="small text-white-50">
+          Keep using a dedicated <code>{{ default_folder_name }}</code> folder
+          (created automatically if it does not exist). Because the connection
+          uses the least-privilege <code>drive.file</code> scope, only folders
+          created by this application are visible.
+        </p>
+        <form method="post" action="{% url 'backup_management:gdrive_folder_save' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="default">
+          <button type="submit" class="btn btn-accent btn-sm">
+            <i class="bi bi-folder-plus me-1" aria-hidden="true"></i>Use {{ default_folder_name }}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-transparent fw-semibold">Folders created by this application</div>
+      <ul class="list-group list-group-flush">
+        {% for folder in folders %}
+        <li class="list-group-item bg-transparent text-white border-secondary d-flex justify-content-between align-items-center gap-2">
+          <span>
+            <i class="bi bi-folder me-1 text-warning" aria-hidden="true"></i>{{ folder.name }}
+            {% if folder.id == connection.folder_id %}<span class="badge text-bg-success ms-1">Current</span>{% endif %}
+          </span>
+          {% if folder.id != connection.folder_id %}
+          <form method="post" action="{% url 'backup_management:gdrive_folder_save' %}" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="pick">
+            <input type="hidden" name="folder_id" value="{{ folder.id }}">
+            <button type="submit" class="btn btn-sm btn-outline-light">Select</button>
+          </form>
+          {% endif %}
+        </li>
+        {% empty %}
+        <li class="list-group-item bg-transparent text-white-50">No other folders created by this application yet.</li>
+        {% endfor %}
+      </ul>
+      <div class="card-body small text-white-50 border-top border-secondary">
+        Changing the folder does not move, copy or delete any existing
+        backup files. Older copies remain in the previous folder.
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

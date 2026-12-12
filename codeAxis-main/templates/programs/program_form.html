@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit {{ object.name }}{% else %}Add program{% endif %}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h1 class="h3 mb-0">{% if object %}Edit program: {{ object.name }}{% else %}Add program{% endif %}</h1>
+      <a href="{% url 'programs:program_list' %}" class="btn btn-outline-light btn-sm">&larr; Back</a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" novalidate class="col-lg-9">
+      {% csrf_token %}
+      {% if form.errors %}
+      <div class="alert alert-danger" role="alert">Please correct the errors below.</div>
+      {% endif %}
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h6 text-uppercase text-primary">Basics</h2>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="{{ form.name.id_for_label }}" class="form-label small">Name *</label>
+              <input type="text" name="{{ form.name.html_name }}" id="{{ form.name.id_for_label }}"
+                     class="form-control{% if form.name.errors %} is-invalid{% endif %}"
+                     value="{{ form.name.value|default:'' }}" required>
+              {% for e in form.name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.program_code.id_for_label }}" class="form-label small">Program code *</label>
+              <input type="text" name="{{ form.program_code.html_name }}" id="{{ form.program_code.id_for_label }}"
+                     class="form-control{% if form.program_code.errors %} is-invalid{% endif %}"
+                     value="{{ form.program_code.value|default:'' }}" required>
+              {% for e in form.program_code.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-12">
+              <label for="{{ form.short_description.id_for_label }}" class="form-label small">Short description *</label>
+              <input type="text" name="{{ form.short_description.html_name }}" id="{{ form.short_description.id_for_label }}"
+                     class="form-control{% if form.short_description.errors %} is-invalid{% endif %}"
+                     value="{{ form.short_description.value|default:'' }}" maxlength="250" required>
+              {% for e in form.short_description.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-12">
+              <label for="{{ form.full_description.id_for_label }}" class="form-label small">Full description</label>
+              <textarea name="{{ form.full_description.html_name }}" id="{{ form.full_description.id_for_label }}"
+                        class="form-control" rows="4">{{ form.full_description.value|default:'' }}</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h6 text-uppercase text-primary">Details</h2>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="{{ form.branch.id_for_label }}" class="form-label small">Branch *</label>
+              <select name="{{ form.branch.html_name }}" id="{{ form.branch.id_for_label }}"
+                      class="form-select{% if form.branch.errors %} is-invalid{% endif %}" required>
+                {% for obj in form.branch.field.queryset %}
+                <option value="{{ obj.pk }}" {% if form.branch.value == obj.pk %}selected{% endif %}>{{ obj.name }}</option>
+                {% endfor %}
+              </select>
+              {% for e in form.branch.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label for="{{ form.duration_text.id_for_label }}" class="form-label small">Duration label *</label>
+              <input type="text" name="{{ form.duration_text.html_name }}" id="{{ form.duration_text.id_for_label }}"
+                     class="form-control{% if form.duration_text.errors %} is-invalid{% endif %}"
+                     value="{{ form.duration_text.value|default:'' }}" placeholder='e.g. "8 weeks"' required>
+              {% for e in form.duration_text.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label for="{{ form.duration_weeks.id_for_label }}" class="form-label small">Duration (weeks) *</label>
+              <input type="number" min="1" name="{{ form.duration_weeks.html_name }}" id="{{ form.duration_weeks.id_for_label }}"
+                     class="form-control{% if form.duration_weeks.errors %} is-invalid{% endif %}"
+                     value="{{ form.duration_weeks.value|default:'' }}" required>
+              {% for e in form.duration_weeks.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label for="{{ form.difficulty.id_for_label }}" class="form-label small">Difficulty</label>
+              <select name="{{ form.difficulty.html_name }}" id="{{ form.difficulty.id_for_label }}" class="form-select">
+                {% for value, label in form.difficulty.field.choices %}
+                <option value="{{ value }}" {% if form.difficulty.value == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="{{ form.thumbnail.id_for_label }}" class="form-label small">Thumbnail</label>
+              <input type="file" name="{{ form.thumbnail.html_name }}" id="{{ form.thumbnail.id_for_label }}"
+                     class="form-control{% if form.thumbnail.errors %} is-invalid{% endif %}" accept="image/*">
+              {% for e in form.thumbnail.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label for="{{ form.banner.id_for_label }}" class="form-label small">Banner</label>
+              <input type="file" name="{{ form.banner.html_name }}" id="{{ form.banner.id_for_label }}"
+                     class="form-control{% if form.banner.errors %} is-invalid{% endif %}" accept="image/*">
+              {% for e in form.banner.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.eligibility.id_for_label }}" class="form-label small">Eligibility</label>
+              <textarea name="{{ form.eligibility.html_name }}" id="{{ form.eligibility.id_for_label }}"
+                        class="form-control" rows="2">{{ form.eligibility.value|default:'' }}</textarea>
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.prerequisites.id_for_label }}" class="form-label small">Prerequisites</label>
+              <textarea name="{{ form.prerequisites.html_name }}" id="{{ form.prerequisites.id_for_label }}"
+                        class="form-control" rows="2">{{ form.prerequisites.value|default:'' }}</textarea>
+            </div>
+            <div class="col-12">
+              <label for="{{ form.learning_outcomes.id_for_label }}" class="form-label small">Learning outcomes</label>
+              <textarea name="{{ form.learning_outcomes.html_name }}" id="{{ form.learning_outcomes.id_for_label }}"
+                        class="form-control" rows="3">{{ form.learning_outcomes.value|default:'' }}</textarea>
+            </div>
+            <div class="col-12 d-flex gap-4">
+              <div class="form-check">
+                <input type="checkbox" name="{{ form.is_featured.html_name }}" id="{{ form.is_featured.id_for_label }}"
+                       class="form-check-input" {% if form.is_featured.value %}checked{% endif %}>
+                <label for="{{ form.is_featured.id_for_label }}" class="form-check-label small">Featured</label>
+              </div>
+              <div class="form-check">
+                <input type="checkbox" name="{{ form.is_active.html_name }}" id="{{ form.is_active.id_for_label }}"
+                       class="form-check-input" {% if form.is_active.value %}checked{% endif %}>
+                <label for="{{ form.is_active.id_for_label }}" class="form-check-label small">Active</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-accent btn-lg">Save program</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,718 @@
+/* CodeAxis brand styles
+   Palette: dark navy, royal blue, light blue, white, gold/orange accent. */
+
+:root {
+  --ca-navy: #0a1a33;
+  --ca-navy-2: #12294a;
+  --ca-royal: #1d4ed8;
+  --ca-light-blue: #60a5fa;
+  --ca-gold: #f5a623;
+  --ca-orange: #ff8c00;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--ca-navy);
+  color: #fff;
+}
+
+/* Accessibility: skip link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+  padding: 0.5rem 1rem;
+  background: var(--ca-gold);
+  color: var(--ca-navy);
+  font-weight: 600;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+/* Navbar */
+.app-navbar {
+  background: linear-gradient(90deg, var(--ca-navy) 0%, var(--ca-navy-2) 100%);
+  border-bottom: 2px solid var(--ca-royal);
+}
+.app-navbar .navbar-brand {
+  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.brand-logo {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+.brand-tagline {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ca-light-blue);
+}
+.app-navbar .nav-link {
+  color: rgba(255, 255, 255, 0.85);
+}
+.app-navbar .nav-link:hover,
+.app-navbar .nav-link:focus {
+  color: var(--ca-gold);
+}
+
+/* Buttons */
+.btn-accent {
+  background-color: var(--ca-gold);
+  border-color: var(--ca-gold);
+  color: var(--ca-navy);
+  font-weight: 600;
+}
+.btn-accent:hover,
+.btn-accent:focus {
+  background-color: var(--ca-orange);
+  border-color: var(--ca-orange);
+  color: var(--ca-navy);
+}
+.btn-outline-accent {
+  border-color: var(--ca-gold);
+  color: var(--ca-gold);
+  font-weight: 600;
+}
+.btn-outline-accent:hover,
+.btn-outline-accent:focus {
+  background-color: var(--ca-gold);
+  border-color: var(--ca-gold);
+  color: var(--ca-navy);
+}
+.text-accent {
+  color: var(--ca-gold) !important;
+}
+
+/* Hero */
+.hero-section {
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(29, 78, 216, 0.45), transparent 55%),
+    radial-gradient(ellipse at 80% 70%, rgba(96, 165, 250, 0.25), transparent 50%),
+    linear-gradient(160deg, var(--ca-navy) 0%, var(--ca-navy-2) 100%);
+  border-bottom: 1px solid rgba(96, 165, 250, 0.25);
+}
+.hero-tagline {
+  color: var(--ca-light-blue);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* Sections */
+.section-title {
+  font-weight: 700;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 3px solid var(--ca-gold);
+  display: inline-block;
+}
+
+/* Footer */
+.app-footer {
+  background: var(--ca-navy-2);
+  border-top: 2px solid var(--ca-royal);
+}
+.footer-brand {
+  color: var(--ca-gold);
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.footer-brand-logo {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+}
+.error-brand-logo {
+  width: 5rem;
+  height: 5rem;
+  object-fit: contain;
+}
+.footer-heading {
+  color: var(--ca-light-blue);
+  letter-spacing: 0.08em;
+}
+.app-footer a {
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+}
+.app-footer a:hover,
+.app-footer a:focus {
+  color: var(--ca-gold);
+  text-decoration: underline;
+}
+
+/* Cards on light background sections */
+#how-it-works .card-title {
+  color: var(--ca-navy);
+}
+
+/* Focus visibility for keyboard users */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible {
+  outline: 3px solid var(--ca-gold);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------
+   Consistent card surfaces.
+   Bootstrap re-declares --bs-card-bg/--bs-card-color on the .card element
+   itself, so :root-level custom properties are ignored there (inherited
+   values lose to element-level ones). The variables must therefore be
+   re-declared directly on .card so the dark surface actually applies.
+   Light contexts opt back into white via the rules below. */
+:root {
+  --ca-card: #0f2140;
+  --bs-card-bg: #0f2140;
+  --bs-card-color: #ffffff;
+  --bs-card-border-color: rgba(96, 165, 250, 0.18);
+}
+
+.card {
+  --bs-card-bg: #0f2140;
+  --bs-card-color: #ffffff;
+  --bs-card-border-color: rgba(96, 165, 250, 0.18);
+  background-color: var(--bs-card-bg);
+  color: var(--bs-card-color);
+}
+
+/* Public content forms and information cards use white surfaces. */
+.contrast-cards .card {
+  --bs-card-bg: #ffffff;
+  --bs-card-color: var(--ca-navy);
+  --bs-card-border-color: rgba(10, 26, 51, 0.08);
+  background-color: #ffffff;
+  color: var(--ca-navy);
+}
+
+.contrast-cards .card .text-white:not(.badge):not(.btn) {
+  color: var(--ca-navy) !important;
+}
+
+.contrast-cards .card .text-white-50,
+.contrast-cards .card .text-muted {
+  color: #55678a !important;
+}
+
+.contrast-cards .card .text-warning {
+  color: #8a5b00 !important;
+}
+
+/* Auth and other explicitly light surfaces keep dark ink. */
+.auth-card,
+.bg-light .card,
+.bg-white .card {
+  --bs-card-bg: #ffffff;
+  --bs-card-color: var(--ca-navy);
+  --bs-card-border-color: rgba(10, 26, 51, 0.08);
+  color: var(--ca-navy);
+}
+
+.bg-light,
+.bg-white {
+  color: var(--ca-navy);
+}
+
+.auth-card .text-white:not(.badge):not(.btn),
+.bg-light .text-white:not(.badge):not(.btn),
+.bg-white .text-white:not(.badge):not(.btn) {
+  color: var(--ca-navy) !important;
+}
+
+.auth-card .text-white-50,
+.bg-light .text-white-50,
+.bg-white .text-white-50 {
+  color: #55678a !important;
+}
+
+.auth-card .text-muted,
+.bg-light .text-muted,
+.bg-white .text-muted {
+  color: #55678a !important;
+}
+
+/* Forms rendered on light surfaces. */
+.auth-card .form-label {
+  color: var(--ca-navy);
+}
+
+/* Help text: Bootstrap paints it with the body color (dark), which is
+   unreadable on the dark card surface. */
+.card .form-text {
+  color: #aebbd0;
+}
+
+.contrast-cards .card .form-text,
+.auth-card .form-text,
+.bg-light .form-text,
+.bg-white .form-text {
+  color: #55678a;
+}
+
+/* Plain tables inherit Bootstrap's body color (dark ink). Bind them to the
+   surface colour of their container instead; explicit table-dark / table-light
+   variants keep their own palettes. */
+.card .table:not(.table-dark):not(.table-light) {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--bs-card-color, #ffffff);
+  --bs-table-border-color: rgba(96, 165, 250, 0.18);
+  --bs-table-striped-bg: rgba(255, 255, 255, 0.04);
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.07);
+  --bs-table-active-color: var(--bs-table-color);
+  --bs-table-hover-color: var(--bs-table-color);
+}
+
+.contrast-cards .card .table:not(.table-dark):not(.table-light),
+.auth-card .table:not(.table-dark):not(.table-light),
+.bg-light .table:not(.table-dark):not(.table-light),
+.bg-white .table:not(.table-dark):not(.table-light) {
+  --bs-table-color: var(--bs-card-color, #0a1a33);
+  --bs-table-border-color: rgba(10, 26, 51, 0.12);
+  --bs-table-striped-bg: rgba(0, 0, 0, 0.03);
+  --bs-table-hover-bg: rgba(0, 0, 0, 0.05);
+}
+
+/* Pagination links default to the dark body colour, which is unreadable on
+   the navy page background. */
+.page-link {
+  color: #cfd9ec;
+}
+.page-link:hover,
+.page-link:focus {
+  color: var(--ca-gold);
+}
+
+/* Muted text should remain readable against the site's default dark surfaces. */
+.text-muted {
+  color: #aebbd0 !important;
+}
+
+.bg-light .stat-figure,
+.bg-white .stat-figure {
+  color: var(--ca-royal);
+}
+
+/* ---------------------------------------------------------------------
+   Responsive dashboard shell: sidebar + topbar with role, breadcrumbs
+   and account menu (spec section 20). */
+.app-shell {
+  display: flex;
+  flex-wrap: nowrap;
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 0;
+}
+
+.payment-instructions {
+  overflow-wrap: anywhere;
+}
+
+.payment-qr-code {
+  width: 100%;
+  max-width: 220px;
+  max-height: 220px;
+  object-fit: contain;
+}
+
+.certificate-pdf-preview {
+  min-height: 20rem;
+  height: clamp(20rem, 65vh, 48rem);
+  border: 1px solid rgba(96, 165, 250, 0.3);
+  border-radius: 0.4rem;
+  background: #ffffff;
+}
+
+.my-certificate-preview {
+  display: block;
+  width: 100%;
+  max-height: 14rem;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.app-sidebar {
+  flex: 0 0 260px;
+  width: 260px;
+  background: var(--ca-navy-2);
+  border-right: 1px solid rgba(96, 165, 250, 0.15);
+  padding: 1rem 0.75rem 2rem;
+  overflow-y: auto;
+}
+
+.sidebar-group + .sidebar-group {
+  margin-top: 1.1rem;
+}
+.sidebar-group-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ca-light-blue);
+  margin: 0 0.55rem 0.4rem;
+}
+.sidebar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.48rem 0.65rem;
+  border-radius: 0.4rem;
+  color: rgba(255, 255, 255, 0.82);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.sidebar-link:hover,
+.sidebar-link:focus {
+  background: rgba(96, 165, 250, 0.14);
+  color: #ffffff;
+  text-decoration: none;
+}
+.sidebar-link.active {
+  background: rgba(245, 166, 35, 0.16);
+  color: var(--ca-gold);
+  font-weight: 600;
+}
+.sidebar-link i {
+  width: 1.25rem;
+  text-align: center;
+  font-size: 1rem;
+}
+
+.app-workspace {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 1rem;
+  background: rgba(18, 41, 74, 0.8);
+  border-bottom: 1px solid rgba(96, 165, 250, 0.15);
+}
+
+.app-breadcrumbs .breadcrumb {
+  background: transparent;
+  font-size: 0.85rem;
+  margin: 0;
+}
+.app-breadcrumbs .breadcrumb-item a {
+  color: var(--ca-light-blue);
+  text-decoration: none;
+}
+.app-breadcrumbs .breadcrumb-item a:hover,
+.app-breadcrumbs .breadcrumb-item a:focus {
+  color: var(--ca-gold);
+}
+.app-breadcrumbs .breadcrumb-item.active {
+  color: rgba(255, 255, 255, 0.75);
+}
+.app-breadcrumbs .breadcrumb-item + .breadcrumb-item::before {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: transparent;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  border-radius: 0.4rem;
+  color: #fff;
+  font-size: 1.3rem;
+}
+.sidebar-toggle:hover,
+.sidebar-toggle:focus {
+  border-color: var(--ca-gold);
+  color: var(--ca-gold);
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1035;
+  background: rgba(4, 10, 22, 0.6);
+  border: 0;
+  padding: 0;
+}
+
+/* Sidebar behaviour per breakpoint: static rail on desktop, off-canvas
+   panel with backdrop on mobile. */
+@media (min-width: 992px) {
+  .sidebar-backdrop {
+    display: none !important;
+  }
+}
+@media (max-width: 991.98px) {
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1040;
+    height: 100dvh;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease-in-out;
+    box-shadow: 6px 0 28px rgba(0, 0, 0, 0.45);
+  }
+  .app-sidebar.is-open {
+    transform: translateX(0);
+  }
+  body.sidebar-open {
+    overflow: hidden;
+  }
+}
+
+/* Loading indicator for submitting forms (app.js disables buttons and
+   injects a spinner; this keeps it visually consistent). */
+.is-loading {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+/* Shared loading components: CSS-only motion, toggled only by explicit state. */
+.ca-top-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2001;
+  height: 3px;
+  overflow: hidden;
+  background: rgba(96, 165, 250, 0.22);
+}
+.ca-top-progress[hidden] {
+  display: none !important;
+}
+.ca-top-progress > span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--ca-royal), var(--ca-light-blue), var(--ca-gold));
+  animation: ca-progress-indeterminate 1.15s ease-in-out infinite;
+}
+@keyframes ca-progress-indeterminate {
+  from { transform: translateX(-105%); }
+  to { transform: translateX(270%); }
+}
+.ca-skeleton-screen {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+}
+.ca-skeleton-screen[hidden] {
+  display: none !important;
+}
+.ca-skeleton-line {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 0.9rem;
+  overflow: hidden;
+  border-radius: 0.35rem;
+  background: #14294d;
+}
+.ca-skeleton-line::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, #233f69, transparent);
+  content: "";
+  transform: translateX(-100%);
+  animation: ca-skeleton-shimmer 1.5s ease-in-out infinite;
+}
+.ca-skeleton-line-heading {
+  width: 45%;
+  height: 1.35rem;
+}
+.ca-skeleton-line-short {
+  width: 68%;
+}
+@keyframes ca-skeleton-shimmer {
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ca-top-progress > span,
+  .ca-skeleton-line::after {
+    animation: none;
+  }
+}
+
+/* Typography consistency on dark surfaces. */
+.card h1,
+.card h2,
+.card h3,
+.card h4,
+.card h5,
+.card h6 {
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------------
+   Print: never print the shell chrome (navbar, sidebar, topbar,
+   breadcrumbs, backdrop), only the page content. */
+@media print {
+  .app-navbar,
+  .app-footer,
+  .app-sidebar,
+  .app-topbar,
+  .sidebar-backdrop,
+  .no-print,
+  .skip-link {
+    display: none !important;
+  }
+  .app-shell {
+    display: block;
+  }
+  .app-workspace {
+    display: block;
+  }
+  /* Browsers drop background colours when printing, so force dark ink on
+     white paper for surfaces that are styled white-on-dark on screen. */
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .card,
+  .contrast-cards .card,
+  .auth-card {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .text-white:not(.badge):not(.btn),
+  .text-white-50 {
+    color: #444 !important;
+  }
+  .text-muted {
+    color: #555 !important;
+  }
+}
+
+/* List groups share the dark card surface (only used inside cards). */
+.list-group {
+  --bs-list-group-bg: #14294d;
+  --bs-list-group-color: #ffffff;
+  --bs-list-group-border-color: rgba(96, 165, 250, 0.18);
+}
+.list-group-item {
+  background-color: var(--bs-list-group-bg);
+  color: var(--bs-list-group-color);
+}
+.list-group-item .text-muted {
+  color: #9fb3d4 !important;
+}
+
+/* Landing page live-figure display. */
+.stat-figure {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 700;
+  color: var(--ca-gold);
+  line-height: 1.1;
+}
+/* Step numbers on the how-it-works page. */
+.step-number {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: rgba(245, 166, 35, 0.15);
+  border: 2px solid var(--ca-gold);
+  color: var(--ca-gold);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+/* Team announcements — dashboard feed (popup / card / banner). */
+.announcement-slot[hidden],
+.announcement-popup-root[hidden] {
+  display: none !important;
+}
+.announcement-occasion-badge {
+  background-color: rgba(245, 166, 35, 0.18);
+  border: 1px solid rgba(245, 166, 35, 0.45);
+  color: var(--ca-gold);
+  font-weight: 600;
+}
+.announcement-card-image,
+.announcement-banner-image,
+.announcement-popup-image {
+  width: 100%;
+  object-fit: cover;
+  background-color: #0f1f3d;
+}
+.announcement-card-image {
+  aspect-ratio: 16 / 9;
+  max-height: 200px;
+}
+.announcement-banner-image {
+  aspect-ratio: 16 / 9;
+  max-height: 180px;
+  height: 100%;
+  border-radius: 0.375rem 0 0 0.375rem;
+}
+.announcement-banner-media {
+  overflow: hidden;
+}
+.announcement-popup-media {
+  overflow: hidden;
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+.announcement-popup-image {
+  aspect-ratio: 16 / 9;
+  max-height: 320px;
+}
+.announcement-popup-content {
+  background-color: #14294d;
+  border: 1px solid rgba(96, 165, 250, 0.22);
+  color: #fff;
+}
+.announcement-message {
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.announcement-message-preview {
+  color: #c5d4ef;
+}
+.announcement-card,
+.announcement-banner {
+  background-color: #14294d;
+  color: #fff;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.announcement-card:hover,
+.announcement-banner:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.28) !important;
+}
+@media (max-width: 767.98px) {
+  .announcement-banner-image {
+    border-radius: 0.375rem 0.375rem 0 0;
+    max-height: 200px;
+  }
+  .announcement-banner-row {
+    flex-direction: column;
+  }
+  .announcement-banner-row > * {
+    width: 100%;
+  }
+}

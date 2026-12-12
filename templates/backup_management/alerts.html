@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Backup alerts | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Backup alerts</h1>
+        <p class="text-white-50 mb-0">Failures, offline devices, blocked retention and low disk space — unresolved issues are never silently suppressed.</p>
+      </div>
+      <a href="{% url 'backup_management:dashboard' %}" class="btn btn-outline-light btn-sm">&larr; Dashboard</a>
+    </div>
+
+    <ul class="nav nav-pills mb-3">
+      <li class="nav-item">
+        <a class="nav-link {% if state == 'open' %}active{% endif %}" href="?state=open">Open ({{ open_count }})</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if state == 'resolved' %}active{% endif %}" href="?state=resolved">Resolved</a>
+      </li>
+    </ul>
+
+    <form method="get" class="row g-2 mb-3 align-items-end">
+      <input type="hidden" name="state" value="{{ state }}">
+      <div class="col-md-3">
+        <label for="id_severity" class="form-label small text-white-50 mb-1">Severity</label>
+        <select id="id_severity" name="severity" class="form-select">
+          <option value="">All severities</option>
+          {% for value, label in severities %}
+          <option value="{{ value }}" {% if severity == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Filter</button>
+      </div>
+    </form>
+
+    {% if page.object_list %}
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Severity</th><th>Type</th><th>Message</th><th>Backup</th>
+              <th>Destination</th><th>Created</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for alert in page.object_list %}
+            <tr>
+              <td>
+                {% if alert.severity == "CRITICAL" %}<span class="badge text-bg-danger">Critical</span>
+                {% elif alert.severity == "WARNING" %}<span class="badge text-bg-warning text-dark">Warning</span>
+                {% else %}<span class="badge text-bg-secondary">Info</span>{% endif %}
+              </td>
+              <td class="text-nowrap small">{{ alert.get_alert_type_display }}</td>
+              <td class="small">{{ alert.message|truncatechars:140 }}</td>
+              <td class="small">
+                {% if alert.backup %}
+                <a href="{% url 'backup_management:backup_details' alert.backup.pk %}" class="link-light">{{ alert.backup.backup_id }}</a>
+                {% else %}—{% endif %}
+              </td>
+              <td class="small">{{ alert.destination.name|default:"—" }}</td>
+              <td class="text-nowrap small">{{ alert.created_at|date:"d M Y, H:i" }}</td>
+              <td class="text-nowrap">
+                {% if not alert.is_resolved %}
+                <form method="post" action="{% url 'backup_management:alert_resolve' alert.pk %}">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-light" title="Mark resolved">Resolve</button>
+                </form>
+                {% else %}
+                <span class="small text-white-50">Resolved {{ alert.resolved_at|date:"d M, H:i" }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if page.has_other_pages %}
+    <nav class="mt-3">
+      <ul class="pagination justify-content-center">
+        {% if page.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}&state={{ state }}&severity={{ severity }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+        {% if page.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}&state={{ state }}&severity={{ severity }}">Next</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="alert alert-success">No {{ state }} alerts.</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

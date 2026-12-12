@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load static %}
+
 {% block title %}{{ portal_title }}{% endblock %}
 
 {% block content %}
@@ -36,6 +38,11 @@
       {% endfor %}
     </div>
     {% endif %}
+
+    {# Async announcement slots — filled after shell render by announcements.js #}
+    <div id="announcementBanners" class="announcement-slot mb-3" data-announcement-slot="BANNER" hidden></div>
+    <div id="announcementCards" class="announcement-slot row g-3 mb-3" data-announcement-slot="CARD" hidden></div>
+    <div id="announcementPopups" class="announcement-popup-root" data-announcement-slot="POPUP" hidden></div>
 
     <div class="row g-3">
       {% if student_profile %}
@@ -103,4 +110,8 @@
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/announcements.js' %}" defer></script>
 {% endblock %}

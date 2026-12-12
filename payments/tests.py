@@ -10,7 +10,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from audit.models import AuditLog
@@ -20,6 +20,7 @@ from enrollments.services import approve_application, submit_application
 from enrollments.tests import make_student
 from pricing.tests import make_offer, set_price
 
+from .context_processors import payment_settings
 from .models import Payment
 from .services import (
     get_or_create_payment,
@@ -33,6 +34,21 @@ from .services import (
 UserModel = get_user_model()
 
 MEDIA_ROOT = tempfile.mkdtemp(prefix="codeaxis-p9-media-")
+
+
+class PaymentSettingsContextProcessorTests(SimpleTestCase):
+    @override_settings(
+        PAYMENT_QR_IMAGE_URL=(
+            "https://example.com/static/payments/upi-qr.png    # temp QR comment"
+        )
+    )
+    def test_qr_image_url_strips_inline_comment_and_trailing_whitespace(self):
+        context = payment_settings(RequestFactory().get("/"))
+
+        self.assertEqual(
+            context["PAYMENT_QR_IMAGE_URL"],
+            "https://example.com/static/payments/upi-qr.png",
+        )
 
 
 def make_proof_upload(

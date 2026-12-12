@@ -22,12 +22,31 @@
               {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
               <div class="row g-3">
                 {% for field in form %}
+                {% if field.name != "remove_pdf_template" %}
+                {% if field.name == "pdf_template" %}
+                <div class="col-12"><hr class="border-secondary"><h2 class="h6 text-uppercase text-primary">PDF design and typography</h2></div>
+                {% elif field.name == "layout_student_name_x" %}
+                <div class="col-12"><hr class="border-secondary"><h2 class="h6 text-uppercase text-primary">Dynamic field positions</h2><p class="small text-white-50 mb-0">Coordinates are percentages from the page's top-left corner. Font sizes are in points.</p></div>
+                {% elif field.name == "layout_logo_x" %}
+                <div class="col-12"><hr class="border-secondary"><h2 class="h6 text-uppercase text-primary">Logo, signature and QR positions</h2><p class="small text-white-50 mb-0">Image coordinates and dimensions are percentages of the page.</p></div>
+                {% endif %}
                 <div class="{% if field.name == 'body_text' %}col-12{% else %}col-md-6{% endif %}">
                   <label for="{{ field.id_for_label }}" class="form-label small">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
                   {{ field }}
                   {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
                   {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
                 </div>
+                {% if field.name == "pdf_template" and template.pdf_template %}
+                <div class="col-12">
+                  <div class="form-check">
+                    {{ form.remove_pdf_template }}
+                    <label class="form-check-label small" for="{{ form.remove_pdf_template.id_for_label }}">
+                      {{ form.remove_pdf_template.label }}
+                    </label>
+                  </div>
+                </div>
+                {% endif %}
+                {% endif %}
                 {% endfor %}
               </div>
               <button type="submit" class="btn btn-accent mt-3">Save template</button>

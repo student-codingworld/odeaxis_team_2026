@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}System Health Center{% endblock %}
+{% block extra_head %}
+<style>
+  .health-timeline { display: flex; gap: 2px; align-items: flex-end; height: 42px; }
+  .health-timeline .tick { flex: 1; min-width: 4px; border-radius: 2px 2px 0 0; }
+  .tick-HEALTHY { background: #198754; height: 70%; }
+  .tick-WARNING { background: #f5a623; height: 85%; }
+  .tick-CRITICAL { background: #dc3545; height: 100%; }
+  .tick-UNKNOWN { background: #6c757d; height: 40%; }
+  .health-card-status { border-left: 4px solid transparent; }
+  .health-card-status.is-HEALTHY { border-left-color: #198754; }
+  .health-card-status.is-WARNING { border-left-color: #f5a623; }
+  .health-card-status.is-CRITICAL, .health-card-status.is-UNAVAILABLE { border-left-color: #dc3545; }
+  .health-card-status.is-NOT_CONFIGURED, .health-card-status.is-UNKNOWN,
+  .health-card-status.is-NOT_CHECKED { border-left-color: #60a5fa; }
+</style>
+{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="mb-3">
+      <h1 class="h3 mb-1">System Health Center</h1>
+      <p class="text-white-50 small mb-0">
+        Centralized monitoring of CodeAxis infrastructure. Dashboard data comes from stored
+        health snapshots &mdash; checks run on demand or via the
+        <code>run_health_checks</code> management command.
+      </p>
+    </div>
+
+    {% include "system_health/partials/nav.html" %}
+    {% include "system_health/partials/refresh_bar.html" %}
+
+    {# ---- Overall health ---- #}
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small text-uppercase">Overall system health</div>
+            <div class="mt-1">
+              {% if snapshot %}
+                {% if snapshot.overall_status == "HEALTHY" %}
+                  <span class="badge text-bg-success fs-6">Healthy</span>
+                {% elif snapshot.overall_status == "WARNING" %}
+                  <span class="badge text-bg-warning fs-6">Warning</span>
+                {% elif snapshot.overall_status == "CRITICAL" %}
+                  <span class="badge text-bg-danger fs-6">Critical</span>
+                {% else %}
+                  <span class="badge text-bg-secondary fs-6">Unknown</span>
+                {% endif %}
+              {% else %}
+                <span class="badge text-bg-secondary fs-6">No data yet</span>
+              {% endif %}
+            </div>
+            <div class="small text-white-50 mt-2">
+              {% if snapshot %}
+                Snapshot {{ snapshot.created_at|date:"d M Y, H:i:s" }}
+              {% else %}
+                Run the first health check to populate this dashboard.
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-5">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small text-uppercase mb-2">Monitored services</div>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="badge text-bg-success">{{ counts.HEALTHY }} healthy</span>
+              <span class="badge text-bg-warning">{{ counts.WARNING }} warning</span>
+              <span class="badge text-bg-danger">{{ counts.CRITICAL }} critical</span>
+              <span class="badge text-bg-danger">{{ counts.UNAVAILABLE }} unavailable</span>
+              <span class="badge text-bg-secondary">{{ counts.UNKNOWN }} unknown</span>
+              <span class="badge text-bg-info">{{ counts.NOT_CONFIGURED }} not configured</span>
+              {% if counts.missing %}<span class="badge text-bg-secondary">{{ counts.missing }} unchecked</span>{% endif %}
+            </div>
+            <div class="small text-white-50 mt-2">{{ counts.monitored }} services monitored</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="text-white-50 small text-uppercase">Active incidents</div>
+            <div class="fs-5 fw-semibold {% if open_alert_count %}text-warning{% else %}text-success{% endif %}">
+              {{ open_alert_count }}
+            </div>
+            <div class="small text-white-50">
+              {% if critical_open_count %}{{ critical_open_count }} critical/emergency open &middot; {% endif %}
+              <a href="{% url 'system_health:alerts' %}" class="link-light text-decoration-none">View alerts</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ---- Service cards ---- #}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h6 text-uppercase text-accent section-title mb-0">Service health</h2>
+    </div>
+    <div class="row g-3 mb-4">
+      {% for card in service_cards %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card border-0 shadow-sm h-100 health-card-status is-{{ card.status }}">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi {{ card.icon }} fs-5 text-info" aria-hidden="true"></i>
+                <h3 class="h6 mb-0">{{ card.label }}</h3>
+              </div>
+              {% include "system_health/partials/status_badge.html" with badge_status=card.status %}
+            </div>
+            <div class="small text-white-50 mt-2">
+              {% if card.checked_at %}Checked {{ card.checked_at|date:"d M Y, H:i:s" }}
+              {% else %}Never checked{% endif %}
+              {% if card.duration_ms %} &middot; {{ card.duration_ms }} ms{% endif %}
+            </div>
+            <p class="small mb-2 mt-2">{{ card.message }}</p>
+            {% if card.summary %}
+            <ul class="small text-white-50 list-unstyled mb-2">
+              {% for line in card.summary %}<li>{{ line }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+            <a href="{{ card.url }}" class="btn btn-sm btn-outline-light mt-auto align-self-start">
+              View details <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12">
+        <div class="alert alert-secondary mb-0" role="status">
+          No service cards available. Run health checks to populate the dashboard.
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="row g-3 mb-4">
+      {# ---- Recent events ---- #}
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-transparent border-0 pt-3 px-3">
+            <h2 class="h6 text-uppercase text-accent section-title mb-0">Recent system events</h2>
+          </div>
+          <div class="card-body pt-2">
+            <div class="table-responsive">
+              <table class="table table-dark table-sm table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">Service</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Event</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for event in recent_results %}
+                  <tr>
+                    <td class="text-nowrap small">{{ event.checked_at|date:"d M, H:i:s" }}</td>
+                    <td class="small">{{ event.label }}</td>
+                    <td>
+                      {% include "system_health/partials/status_badge.html" with badge_status=event.status %}
+                    </td>
+                    <td class="small">{{ event.message|truncatechars:140 }}</td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="4" class="small text-white-50">No non-healthy events recorded yet.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <div class="table-responsive mt-3">
+              <table class="table table-dark table-sm table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">Alert</th>
+                    <th scope="col">Severity</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Last seen</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for alert in recent_alerts %}
+                  <tr>
+                    <td class="small">{{ alert.title|truncatechars:80 }}</td>
+                    <td><span class="badge {% if alert.severity == 'CRITICAL' or alert.severity == 'EMERGENCY' %}text-bg-danger{% elif alert.severity == 'WARNING' %}text-bg-warning{% else %}text-bg-info{% endif %}">{{ alert.get_severity_display }}</span></td>
+                    <td class="small">{{ alert.get_status_display }}</td>
+                    <td class="small text-nowrap">{{ alert.last_detected_at|date:"d M, H:i" }}</td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="4" class="small text-white-50">No alerts recorded yet.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# ---- Timeline + controls ---- #}
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-transparent border-0 pt-3 px-3">
+            <h2 class="h6 text-uppercase text-accent section-title mb-0">Historical health timeline</h2>
+          </div>
+          <div class="card-body pt-2">
+            {% if timeline %}
+            <div class="health-timeline mb-2" role="img"
+                 aria-label="Recent health snapshots timeline">
+              {% for point in timeline %}
+              <span class="tick tick-{{ point.overall_status }}"
+                    title="{{ point.created_at|date:'d M H:i' }}: {{ point.overall_status }}"></span>
+              {% endfor %}
+            </div>
+            <div class="d-flex justify-content-between small text-white-50">
+              <span>{{ timeline.0.created_at|date:"d M, H:i" }}</span>
+              <span>{{ timeline|last|date:"d M, H:i" }}</span>
+            </div>
+            {% else %}
+            <p class="small text-white-50 mb-0">No snapshots recorded yet.</p>
+            {% endif %}
+            <hr class="border-secondary">
+            <div class="small text-white-50">
+              <div class="d-flex justify-content-between mb-1">
+                <span>Snapshot cadence</span><span>On demand / scheduled command</span>
+              </div>
+              <div class="d-flex justify-content-between mb-1">
+                <span>Auto-refresh interval</span><span>{{ auto_refresh_seconds }}s (configurable, can be disabled)</span>
+              </div>
+              <div class="d-flex justify-content-between">
+                <span>Export</span>
+                <span>
+                  <a href="{% url 'system_health:export_csv' %}" class="link-light">CSV</a> &middot;
+                  <a href="{% url 'system_health:export_pdf' %}" class="link-light">PDF</a>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'system_health/health.js' %}"></script>
+{% endblock %}

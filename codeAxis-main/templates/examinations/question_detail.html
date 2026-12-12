@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Question #{{ question.pk }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <span class="small text-white-50">Question #{{ question.pk }}</span>
+        <h1 class="h5 mb-1">{{ question.question_text }}</h1>
+        <p class="text-white-50 mb-0">
+          {{ question.program.program_code }} / {{ question.branch.code }}
+          &middot; {{ question.category.name }}
+          &middot; {{ question.get_difficulty_display }}
+          &middot;
+          {% if question.content_status == "ACTIVE" %}
+          <span class="badge text-bg-success">{{ question.get_content_status_display }}</span>
+          {% elif question.content_status == "ARCHIVED" %}
+          <span class="badge text-bg-secondary">{{ question.get_content_status_display }}</span>
+          {% elif question.content_status == "APPROVED" %}
+          <span class="badge text-bg-primary">{{ question.get_content_status_display }}</span>
+          {% else %}
+          <span class="badge text-bg-warning">{{ question.get_content_status_display }}</span>
+          {% endif %}
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'examinations:update' pk=question.pk %}" class="btn btn-outline-light btn-sm">Edit</a>
+        <a href="{% url 'examinations:list' %}" class="btn btn-outline-light btn-sm">&larr; All questions</a>
+      </div>
+    </div>
+
+    <div class="alert alert-warning" role="note">
+      <strong>Manager preview only</strong> - the correct answer below is never
+      exposed to students before they submit an attempt.
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Options</h2>
+            <ul class="list-group list-group-flush">
+              {% for option in options %}
+              <li class="list-group-item bg-transparent text-white d-flex justify-content-between align-items-center">
+                <span>{{ option.option_text }}</span>
+                {% if option.is_correct %}
+                <span class="badge text-bg-success">Correct answer</span>
+                {% endif %}
+              </li>
+              {% empty %}
+              <li class="list-group-item bg-transparent text-white-50">No options configured.</li>
+              {% endfor %}
+            </ul>
+            {% if question.explanation %}
+            <h3 class="h6 mt-3">Explanation</h3>
+            <p class="small mb-0">{{ question.explanation|linebreaksbr }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Details</h2>
+            <ul class="small mb-0">
+              <li>Qualifications:
+                {% for code in question.applicable_qualifications %}
+                <span class="badge text-bg-primary">{{ code }}</span>
+                {% endfor %}
+              </li>
+              <li>Marks: {{ question.marks }}{% if question.negative_marks > 0 %} (negative: {{ question.negative_marks }}){% endif %}</li>
+              <li>Created {{ question.created_at|date:"d M Y" }}{% if question.created_by %} by {{ question.created_by.get_full_name }}{% endif %}</li>
+              {% if question.approved_by %}
+              <li>Approved by {{ question.approved_by.get_full_name }}</li>
+              {% endif %}
+            </ul>
+          </div>
+        </div>
+
+        {% if allowed_actions %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Lifecycle</h2>
+            {% for action in allowed_actions %}
+            <form method="post" action="{% url 'examinations:action' pk=question.pk action=action %}" class="mb-2"
+                  {% if action == "reject" %}data-confirm="Reject this question? It will not be used in examinations."{% elif action == "archive" %}data-confirm="Archive this question?"{% endif %}>
+              {% csrf_token %}
+              {% if action == "reject" %}
+              <input type="text" name="reason" class="form-control form-control-sm mb-1" placeholder="Rejection reason">
+              {% endif %}
+              <button type="submit" class="btn btn-sm {% if action == 'approve' or action == 'activate' %}btn-accent{% elif action == 'reject' or action == 'archive' %}btn-outline-danger{% else %}btn-outline-light{% endif %} w-100">{{ action|capfirst }}</button>
+            </form>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

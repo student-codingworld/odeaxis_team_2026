@@ -1,0 +1,19 @@
+{
+  "backup_id": "BKP-20261125-110814-E48F",
+  "backup_type": "MANUAL",
+  "content_kind": "MEDIA",
+  "database_name": "",
+  "created_at": "2026-11-25T05:38:14.911263+00:00",
+  "filename": "codeaxis-media-manual-20261125-110814-910250.tar.gz",
+  "final_size": 33447681,
+  "compression_method": "tar.gz",
+  "encryption_method": "none",
+  "encryption_key_id": "",
+  "sha256_encrypted": "e6d8fc33b5f9000b2063854c6ff81af462a5188c76fd121df459cbf0190048d0",
+  "sha256_archive": "e6d8fc33b5f9000b2063854c6ff81af462a5188c76fd121df459cbf0190048d0",
+  "postgres_version_required": "",
+  "extensions": [],
+  "roles": [],
+  "verified_at": "2026-11-25T05:38:18.503910+00:00",
+  "restoration_notes": "Restore with pg_restore into a dedicated database. Confirm the encryption key for encryption_key_id is available before starting. Application media must be restored separately when content_kind is DATABASE."
+}

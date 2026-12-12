@@ -6,9 +6,13 @@ import os
 import re
 
 import qrcode
+import pymupdf
 from PIL import Image, ImageDraw, ImageFont
+from pypdf import PdfReader, PdfWriter
+from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
 PLACEHOLDER_RE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
@@ -327,14 +331,30 @@ def render_certificate_files(
     """Render the certificate. Returns (pdf_bytes, jpg_bytes, qr_png_bytes)."""
     verification_url = context.get("verification_url", "")
     qr_png_bytes = make_qr_png_bytes(verification_url)
+    if template.pdf_template:
+        pdf_bytes = _render_uploaded_pdf_template(
+            template=template,
+            context=context,
+            qr_png_bytes=qr_png_bytes,
+        )
+    else:
+        pdf_bytes = _render_legacy_pdf(
+            template=template,
+            context=context,
+            qr_png_bytes=qr_png_bytes,
+        )
+    jpg_bytes = render_pdf_as_jpg(pdf_bytes)
+    return pdf_bytes, jpg_bytes, qr_png_bytes
+
+
+def _render_legacy_pdf(*, template, context: dict, qr_png_bytes: bytes) -> bytes:
+    """Keep the original image-based template renderer as a fallback."""
     image = render_certificate_image(
         template=template, context=context, qr_png_bytes=qr_png_bytes
     )
-
     jpg_buffer = io.BytesIO()
     image.convert("RGB").save(jpg_buffer, format="JPEG", quality=90)
     jpg_bytes = jpg_buffer.getvalue()
-
     page_size = (
         landscape(A4)
         if template.page_orientation == template.Orientation.LANDSCAPE
@@ -351,6 +371,209 @@ def render_certificate_files(
     )
     pdf_canvas.showPage()
     pdf_canvas.save()
-    pdf_bytes = pdf_buffer.getvalue()
+    return pdf_buffer.getvalue()
 
-    return pdf_bytes, jpg_bytes, qr_png_bytes
+
+def _render_uploaded_pdf_template(
+    *, template, context: dict, qr_png_bytes: bytes
+) -> bytes:
+    """Overlay configured text and images onto the uploaded one-page PDF."""
+    template.pdf_template.open("rb")
+    try:
+        template_bytes = template.pdf_template.read()
+    finally:
+        template.pdf_template.close()
+
+    reader = PdfReader(io.BytesIO(template_bytes), strict=True)
+    if reader.is_encrypted or len(reader.pages) != 1:
+        raise ValueError("The PDF template must be a readable, single-page PDF.")
+    page = reader.pages[0]
+    page.transfer_rotation_to_content()
+    width = float(page.mediabox.width)
+    height = float(page.mediabox.height)
+
+    overlay_buffer = io.BytesIO()
+    overlay = canvas.Canvas(overlay_buffer, pagesize=(width, height))
+    font_name = _pdf_font_name(template.pdf_font_family, template.pdf_font_style)
+    text_color = HexColor(_hex_color(template.text_color, "#1A1A2E"))
+    layout = template.pdf_layout
+
+    for token, position in layout["fields"].items():
+        text = str(context.get(token, "") or "").strip()
+        if not text:
+            continue
+        font_size = float(position.get("font_size") or template.pdf_font_size)
+        x = width * float(position["x"]) / 100
+        top = height * (1 - float(position["y"]) / 100)
+        _draw_positioned_text(
+            overlay,
+            text,
+            x=x,
+            top=top,
+            page_width=width,
+            font_name=font_name,
+            font_size=font_size,
+            color=text_color,
+            alignment=position["alignment"],
+        )
+
+    _draw_template_image(overlay, template.logo, layout["images"]["logo"], width, height)
+    _draw_template_image(
+        overlay,
+        template.signature_image,
+        layout["images"]["signature"],
+        width,
+        height,
+    )
+    if template.show_qr and qr_png_bytes:
+        _draw_pdf_image(
+            overlay, qr_png_bytes, layout["images"]["qr"], width, height
+        )
+
+    if template.signatory_name or template.signatory_designation:
+        signature = layout["images"]["signature"]
+        signature_x = width * float(signature["x"]) / 100
+        signature_bottom = height * (
+            1 - (float(signature["y"]) + float(signature["height"])) / 100
+        )
+        overlay.setFillColor(text_color)
+        overlay.setFont(font_name, 9)
+        if template.signatory_name:
+            overlay.drawString(signature_x, signature_bottom - 12, template.signatory_name)
+        if template.signatory_designation:
+            overlay.setFont(_pdf_font_name(template.pdf_font_family, "italic"), 8)
+            overlay.drawString(
+                signature_x,
+                signature_bottom - 22,
+                template.signatory_designation,
+            )
+
+    overlay.save()
+    overlay_buffer.seek(0)
+    overlay_page = PdfReader(overlay_buffer, strict=True).pages[0]
+    page.merge_page(overlay_page)
+    page.pop("/Annots", None)
+    page.pop("/AA", None)
+
+    writer = PdfWriter()
+    writer.add_page(page)
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
+def _pdf_font_name(family: str, style: str) -> str:
+    family_fonts = {
+        "Helvetica": {
+            "normal": "Helvetica",
+            "bold": "Helvetica-Bold",
+            "italic": "Helvetica-Oblique",
+            "bold_italic": "Helvetica-BoldOblique",
+        },
+        "Times": {
+            "normal": "Times-Roman",
+            "bold": "Times-Bold",
+            "italic": "Times-Italic",
+            "bold_italic": "Times-BoldItalic",
+        },
+        "Courier": {
+            "normal": "Courier",
+            "bold": "Courier-Bold",
+            "italic": "Courier-Oblique",
+            "bold_italic": "Courier-BoldOblique",
+        },
+    }
+    return family_fonts.get(family, family_fonts["Helvetica"]).get(
+        style, family_fonts["Helvetica"]["normal"]
+    )
+
+
+def _draw_positioned_text(
+    drawing_canvas,
+    text: str,
+    *,
+    x: float,
+    top: float,
+    page_width: float,
+    font_name: str,
+    font_size: float,
+    color,
+    alignment: str,
+) -> None:
+    """Fit/wrap a positioned text value inside a page-safe width."""
+    max_width = page_width * 0.84
+    words = text.split()
+    if not words:
+        return
+
+    lines = []
+    current = words[0]
+    for word in words[1:]:
+        candidate = f"{current} {word}"
+        if stringWidth(candidate, font_name, font_size) <= max_width:
+            current = candidate
+        else:
+            lines.append(current)
+            current = word
+    lines.append(current)
+
+    drawing_canvas.setFillColor(color)
+    drawing_canvas.setFont(font_name, font_size)
+    baseline = top - font_size
+    for line in lines:
+        if alignment == "left":
+            drawing_canvas.drawString(x, baseline, line)
+        elif alignment == "right":
+            drawing_canvas.drawRightString(x, baseline, line)
+        else:
+            drawing_canvas.drawCentredString(x, baseline, line)
+        baseline -= font_size * 1.2
+
+
+def _draw_template_image(drawing_canvas, file_field, position, page_width, page_height):
+    if not file_field:
+        return
+    file_field.open("rb")
+    try:
+        image_bytes = file_field.read()
+    finally:
+        file_field.close()
+    _draw_pdf_image(drawing_canvas, image_bytes, position, page_width, page_height)
+
+
+def _draw_pdf_image(drawing_canvas, image_bytes, position, page_width, page_height):
+    image_width = page_width * float(position["width"]) / 100
+    image_height = page_height * float(position["height"]) / 100
+    x = page_width * float(position["x"]) / 100
+    y = page_height * (
+        1 - (float(position["y"]) + float(position["height"])) / 100
+    )
+    if image_width <= 0 or image_height <= 0:
+        return
+    drawing_canvas.drawImage(
+        ImageReader(io.BytesIO(image_bytes)),
+        x,
+        y,
+        width=image_width,
+        height=image_height,
+        preserveAspectRatio=True,
+        anchor="c",
+        mask="auto",
+    )
+
+
+def render_pdf_as_jpg(pdf_bytes: bytes) -> bytes:
+    """Rasterize the final PDF to a high-quality, matching JPG."""
+    document = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    try:
+        if document.is_encrypted or len(document) != 1:
+            raise ValueError("The generated certificate PDF is not a single page.")
+        page = document[0]
+        page_area = page.rect.width * page.rect.height
+        if page_area <= 0:
+            raise ValueError("The generated certificate PDF has invalid dimensions.")
+        scale = min(300 / 72, (25_000_000 / page_area) ** 0.5)
+        pixmap = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)
+        return pixmap.tobytes("jpg", jpg_quality=95)
+    finally:
+        document.close()

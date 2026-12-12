@@ -1,0 +1,19 @@
+{
+  "backup_id": "BKP-20261126-084530-C4E2",
+  "backup_type": "MANUAL",
+  "content_kind": "DATABASE",
+  "database_name": "codeaxis",
+  "created_at": "2026-11-26T03:15:30.661488+00:00",
+  "filename": "codeaxis-database-manual-20261126-084530-660552.dump",
+  "final_size": 506599,
+  "compression_method": "pg_dump-custom(zlib)",
+  "encryption_method": "none",
+  "encryption_key_id": "",
+  "sha256_encrypted": "6fe18757958075ada7bdc520bb85a3a33f3c30b338109fd3bbcc3fc2e869ceaf",
+  "sha256_archive": "6fe18757958075ada7bdc520bb85a3a33f3c30b338109fd3bbcc3fc2e869ceaf",
+  "postgres_version_required": "",
+  "extensions": [],
+  "roles": [],
+  "verified_at": "2026-11-26T03:15:32.137004+00:00",
+  "restoration_notes": "Restore with pg_restore into a dedicated database. Confirm the encryption key for encryption_key_id is available before starting. Application media must be restored separately when content_kind is DATABASE."
+}

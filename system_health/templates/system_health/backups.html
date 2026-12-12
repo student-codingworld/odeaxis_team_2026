@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Backup Health{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="mb-3">
+      <h1 class="h3 mb-1">Backup System</h1>
+      <p class="text-white-50 small mb-0">
+        Read-only view of existing backup records, transfers and verification state.
+        No backup is created, deleted or restored from this page.
+      </p>
+    </div>
+    {% include "system_health/partials/nav.html" %}
+    {% include "system_health/partials/refresh_bar.html" %}
+    {% include "system_health/partials/latest_card.html" %}
+
+    <div class="row g-3 mb-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-transparent border-0 pt-3 px-3">
+            <h2 class="h6 text-uppercase text-accent section-title mb-0">Backup metrics</h2>
+          </div>
+          <div class="card-body pt-2">
+            <div class="row g-3">
+              {% for label, value in metric_rows %}
+              <div class="col-md-6">
+                <div class="small text-white-50">{{ label }}</div>
+                <div class="fw-semibold">{{ value }}</div>
+              </div>
+              {% empty %}
+              <div class="col-12 small text-white-50">No backup metrics stored yet.</div>
+              {% endfor %}
+            </div>
+
+            {% if result and result.metrics.artifact %}
+            <hr class="border-secondary">
+            <h3 class="h6">Latest artifact integrity (no checksum recomputation)</h3>
+            <ul class="small text-white-50 list-unstyled mb-0">
+              <li>Backup: <strong>{{ result.metrics.artifact.backup_id|default:"—" }}</strong></li>
+              <li>
+                File present:
+                {% if result.metrics.artifact.exists %}
+                  <span class="badge text-bg-success">Yes</span>
+                {% else %}
+                  <span class="badge text-bg-danger">No</span>
+                {% endif %}
+              </li>
+              <li>
+                Size matches record:
+                {% if result.metrics.artifact.size_matches %}
+                  <span class="badge text-bg-success">Yes</span>
+                {% else %}
+                  <span class="badge text-bg-warning">No</span>
+                {% endif %}
+              </li>
+              <li>
+                Recovery manifest:
+                {% if result.metrics.artifact.manifest_present %}
+                  <span class="badge text-bg-success">Present</span>
+                {% else %}
+                  <span class="badge text-bg-warning">Missing</span>
+                {% endif %}
+              </li>
+              <li class="text-white-50">
+                Full SHA-256 verification is available from
+                <a href="{% url 'system_health:diagnostics' %}" class="link-light">Diagnostics</a>
+                &rarr; Verify Latest Backup.
+              </li>
+            </ul>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-transparent border-0 pt-3 px-3">
+            <h2 class="h6 text-uppercase text-accent section-title mb-0">Google Drive</h2>
+          </div>
+          <div class="card-body pt-2">
+            {% if drive_result %}
+            <div class="d-flex align-items-center gap-2 mb-2">
+              {% include "system_health/partials/status_badge.html" with badge_status=drive_result.status %}
+              <span class="small text-white-50">Checked {{ drive_result.checked_at|date:"d M Y, H:i:s" }}</span>
+            </div>
+            <p class="small">{{ drive_result.message }}</p>
+            <div class="small text-white-50">
+              {% if drive_result.metrics.connected %}
+                Account: {{ drive_result.metrics.account_email|default:"—" }}<br>
+                Folder: {{ drive_result.metrics.folder_name|default:"—" }}
+              {% endif %}
+              {% if drive_result.metrics.stats %}
+                Transfers: {{ drive_result.metrics.stats.verified|default:0 }} verified,
+                {{ drive_result.metrics.stats.pending|default:0 }} pending,
+                {{ drive_result.metrics.stats.failed|default:0 }} failed
+              {% endif %}
+            </div>
+            <form method="post" action="{% url 'system_health:run_single_check' 'google_drive' %}" class="mt-2">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="btn btn-sm btn-outline-light">Re-check Drive status</button>
+            </form>
+            <p class="small text-white-50 mt-2 mb-0">
+              Ordinary checks read database state only; live API pings run only from
+              <a href="{% url 'system_health:diagnostics' %}" class="link-light">Diagnostics</a>.
+            </p>
+            {% else %}
+            <p class="small text-white-50 mb-0">Google Drive has not been checked yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Recent backup records</h2>
+      </div>
+      <div class="card-body pt-2">
+        <div class="table-responsive">
+          <table class="table table-dark table-sm table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Backup</th>
+                <th scope="col">Type</th>
+                <th scope="col">Status</th>
+                <th scope="col">Size</th>
+                <th scope="col">Completed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for record in recent_backups %}
+              <tr>
+                <td class="small">{{ record.backup_id }}</td>
+                <td class="small">{{ record.get_backup_type_display }} / {{ record.get_content_kind_display }}</td>
+                <td>
+                  {% if record.creation_status == "COMPLETED" %}
+                    <span class="badge text-bg-success">Completed</span>
+                  {% elif record.creation_status == "FAILED" %}
+                    <span class="badge text-bg-danger">Failed</span>
+                  {% else %}
+                    <span class="badge text-bg-secondary">{{ record.get_creation_status_display }}</span>
+                  {% endif %}
+                </td>
+                <td class="small">{% if record.final_size %}{{ record.final_size|filesizeformat }}{% else %}—{% endif %}</td>
+                <td class="small text-nowrap">{% if record.completed_at %}{{ record.completed_at|date:"d M Y, H:i" }}{% else %}—{% endif %}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="small text-white-50">No backup records yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="small text-white-50 mt-2">
+          Full management lives in
+          <a href="{% url 'backup_management:dashboard' %}" class="link-light">Backup &amp; Recovery</a>.
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Check history</h2>
+      </div>
+      <div class="card-body pt-2">
+        {% include "system_health/partials/history_table.html" %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'system_health/health.js' %}"></script>
+{% endblock %}

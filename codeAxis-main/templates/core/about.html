@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}About{% endblock %}
+
+{% block content %}
+<section class="py-5 contrast-cards">
+  <div class="container">
+    <h1 class="h2 mb-3">About CodeAxis</h1>
+    <p class="lead text-white-50" style="max-width: 46rem;">
+      CodeAxis is a project-based learning and certification platform built
+      around one idea: <strong class="text-accent">Learn &middot; Build &middot; Grow</strong>.
+    </p>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h5">What we do</h2>
+            <p>
+              CodeAxis runs structured internship campaigns where students work
+              on real project templates allocated by reviewers, submit their
+              work for human review, take a randomly generated multiple-choice
+              examination, complete payment verification and receive a
+              QR-verifiable certificate.
+            </p>
+            <p class="mb-0">
+              Every certificate can be checked publicly with its certificate
+              number or QR code, so employers never have to take a claim on
+              faith. Every stage - activation, enrollment, submission, exam,
+              payment, issuance - is managed from role-specific dashboards with
+              full audit logging.
+            </p>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h5">Who it is for</h2>
+            <ul class="mb-0">
+              <li>Students who want verifiable, project-based internship experience.</li>
+              <li>Academic content managers who publish programs, project templates and question banks.</li>
+              <li>Internship offer managers who run campaigns, batches, pricing and offers.</li>
+              <li>Institutions and employers who need certificates they can verify in seconds.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">The CodeAxis promise</h2>
+            <ul class="list-unstyled small mb-0">
+              <li class="mb-2"><i class="bi bi-check-circle-fill text-accent me-2" aria-hidden="true"></i>No certificate without a verified pathway.</li>
+              <li class="mb-2"><i class="bi bi-check-circle-fill text-accent me-2" aria-hidden="true"></i>Public QR verification for every issued certificate.</li>
+              <li class="mb-2"><i class="bi bi-check-circle-fill text-accent me-2" aria-hidden="true"></i>Randomized question papers, never shared answers.</li>
+              <li class="mb-0"><i class="bi bi-check-circle-fill text-accent me-2" aria-hidden="true"></i>Every administrative action is audit-logged.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Get started</h2>
+            <div class="d-grid gap-2">
+              <a href="{% url 'core:programs' %}" class="btn btn-accent">Browse programs</a>
+              <a href="{% url 'campaigns:public_list' %}" class="btn btn-outline-accent">View internships</a>
+              <a href="{% url 'core:contact' %}" class="btn btn-outline-dark">Contact us</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

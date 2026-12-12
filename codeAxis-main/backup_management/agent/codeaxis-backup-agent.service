@@ -1,0 +1,23 @@
+[Unit]
+Description=CodeAxis Backup Synchronization Agent
+Documentation=file:///opt/codeaxis-backup-agent/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=codeaxis-backup
+Group=codeaxis-backup
+ExecStart=/opt/codeaxis-backup-agent/venv/bin/python /opt/codeaxis-backup-agent/agent.py --config /etc/codeaxis-backup-agent.yaml --once
+# Hardening: the agent only needs its config, key and local store.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/codeaxis-backup-agent
+ReadOnlyPaths=/etc/codeaxis-backup-agent.yaml
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

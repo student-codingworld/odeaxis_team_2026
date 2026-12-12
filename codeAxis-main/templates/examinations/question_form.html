@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}{% if question %}Edit question #{{ question.pk }}{% else %}Add question{% endif %}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h1 class="h3 mb-0">{% if question %}Edit question #{{ question.pk }}{% else %}Add question{% endif %}</h1>
+      <a href="{% url 'examinations:list' %}" class="btn btn-outline-light btn-sm">&larr; Back</a>
+    </div>
+
+    <form method="post" novalidate class="col-lg-9">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}
+      </div>
+      {% elif form.errors or formset.errors %}
+      <div class="alert alert-danger" role="alert">Please correct the errors below.</div>
+      {% endif %}
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h6 text-uppercase text-primary">Question</h2>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label small">Program *</label>
+              {{ form.program }}
+              {% for e in form.program.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Branch *</label>
+              {{ form.branch }}
+              {% for e in form.branch.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Category *</label>
+              {{ form.category }}
+              {% for e in form.category.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-12">
+              <label class="form-label small">Question text *</label>
+              {{ form.question_text }}
+              {% for e in form.question_text.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-12">
+              <label class="form-label small">Explanation (shown after submission, Phase 8)</label>
+              {{ form.explanation }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Marks</label>
+              {{ form.marks }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Negative marks</label>
+              {{ form.negative_marks }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h6 text-uppercase text-primary">Applicability &amp; difficulty</h2>
+          <p class="small text-white-50">
+            Mapping: Diploma &rarr; Easy, BCA &rarr; Medium, B.Tech &rarr; Hard, Other &rarr; Medium.
+            Suggested only for a single qualification; multiple qualifications require an explicit difficulty.
+          </p>
+          <div class="mb-2">
+            <span class="form-label small">Applicable qualifications *</span>
+            {% for value, label in form.applicable_qualifications.field.choices %}
+            <div class="form-check">
+              <input type="checkbox" name="applicable_qualifications" value="{{ value }}"
+                     id="id_qual_{{ forloop.counter0 }}" class="form-check-input"
+                     {% if value in form.applicable_qualifications.value %}checked{% endif %}>
+              <label for="id_qual_{{ forloop.counter0 }}" class="form-check-label small">{{ label }}</label>
+            </div>
+            {% endfor %}
+            <div class="form-check mt-1">
+              {{ form.all_qualifications }}
+              <label for="{{ form.all_qualifications.id_for_label }}" class="form-check-label small">{{ form.all_qualifications.label }}</label>
+            </div>
+            {% for e in form.applicable_qualifications.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small">Difficulty</label>
+            {{ form.difficulty }}
+            <div class="form-text">{{ form.difficulty.help_text }}</div>
+            {% for e in form.difficulty.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h2 class="h6 text-uppercase text-primary">Options</h2>
+          <p class="small text-white-50">Mark exactly one option as correct. Answers are never shown to students.</p>
+          {{ formset.management_form }}
+          {% if formset.non_form_errors %}
+          <div class="alert alert-danger" role="alert">
+            {% for e in formset.non_form_errors %}<div>{{ e }}</div>{% endfor %}
+          </div>
+          {% endif %}
+          <div class="row g-2">
+            {% for option_form in formset %}
+            <div class="col-12">
+              <div class="d-flex align-items-center gap-2">
+                <div class="flex-grow-1">
+                  {{ option_form.option_text }}
+                </div>
+                <div class="form-check">
+                  {{ option_form.is_correct }}
+                  <label for="{{ option_form.is_correct.id_for_label }}" class="form-check-label small">Correct</label>
+                </div>
+                {% if option_form.instance.pk %}
+                <div class="form-check">
+                  {{ option_form.DELETE }}
+                  <label for="{{ option_form.DELETE.id_for_label }}" class="form-check-label small text-danger">Delete</label>
+                </div>
+                {% endif %}
+                {{ option_form.id }}
+              </div>
+              {% for e in option_form.option_text.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-accent btn-lg">Save question</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "ai_tools/tool_base.html" %}
+
+{% block tool_body %}
+<div class="row g-4 mt-2">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Choose a calculator</h2>
+        <p class="small text-muted">
+          Every calculator is free, works without an account, supports
+          decimal values and explains the formula it uses. There is no
+          universal CGPA-to-percentage rule - always confirm your
+          institution's published formula.
+        </p>
+        <div class="list-group">
+          <a href="{% url 'ai_tools:cgpa_to_percentage' %}" class="list-group-item list-group-item-action">
+            <strong>CGPA to percentage</strong>
+            <div class="small text-muted">Convert a 10-point (or custom) CGPA into a percentage.</div>
+          </a>
+          <a href="{% url 'ai_tools:percentage_to_cgpa' %}" class="list-group-item list-group-item-action">
+            <strong>Percentage to CGPA</strong>
+            <div class="small text-muted">Inverse conversion using your institution's divisor.</div>
+          </a>
+          <a href="{% url 'ai_tools:semester_gpa' %}" class="list-group-item list-group-item-action">
+            <strong>Semester GPA (SGPA)</strong>
+            <div class="small text-muted">Credit-weighted GPA for one semester of subjects.</div>
+          </a>
+          <a href="{% url 'ai_tools:overall_cgpa' %}" class="list-group-item list-group-item-action">
+            <strong>Overall CGPA</strong>
+            <div class="small text-muted">Cumulative CGPA across semesters (distinct from SGPA).</div>
+          </a>
+          <a href="{% url 'ai_tools:target_cgpa' %}" class="list-group-item list-group-item-action">
+            <strong>Target CGPA planner</strong>
+            <div class="small text-muted">Find the average you need in remaining credits.</div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">How we calculate</h2>
+        <ul class="small mb-0">
+          <li>All arithmetic uses exact decimal math; rounding is only for display.</li>
+          <li>Credit-weighted formulas are used for SGPA and cumulative CGPA.</li>
+          <li>Institution-specific conversion rules are selectable or customisable.</li>
+          <li>Invalid ranges and empty inputs are rejected with clear messages.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

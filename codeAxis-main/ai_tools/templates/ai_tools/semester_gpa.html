@@ -1,0 +1,104 @@
+{% extends "ai_tools/cgpa_base.html" %}
+
+{% block calculator_body %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+          {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3" style="max-width: 12rem;">
+            <label class="form-label" for="{{ form.subject_count.id_for_label }}">{{ form.subject_count.label }}</label>
+            {{ form.subject_count }}
+          </div>
+
+          <div id="subjectRows" class="row g-3">
+            {% for index in "123456789" %}
+            <div class="col-md-6 subject-row" data-index="{{ index }}" {% if index != "1" %}hidden{% endif %}>
+              <div class="border rounded p-3">
+                <h3 class="h6">Subject {{ index }}</h3>
+                <div class="mb-2">
+                  <label class="form-label small" for="{{ form.gp_1.id_for_label|default:'id_gp_1' }}">Grade point (0-10)</label>
+                  <input class="form-control" type="number" step="0.01" min="0" max="10" name="gp_{{ index }}" id="id_gp_{{ index }}">
+                </div>
+                <div class="mb-0">
+                  <label class="form-label small" for="id_credits_{{ index }}">Credits</label>
+                  <input class="form-control" type="number" step="0.01" min="0.01" name="credits_{{ index }}" id="id_credits_{{ index }}">
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+            {% for index in "1011121314151617181920" %}
+            <div class="col-md-6 subject-row" data-index="{{ index }}" hidden>
+              <div class="border rounded p-3">
+                <h3 class="h6">Subject {{ index }}</h3>
+                <div class="mb-2">
+                  <label class="form-label small" for="id_gp_{{ index }}">Grade point (0-10)</label>
+                  <input class="form-control" type="number" step="0.01" min="0" max="10" name="gp_{{ index }}" id="id_gp_{{ index }}">
+                </div>
+                <div class="mb-0">
+                  <label class="form-label small" for="id_credits_{{ index }}">Credits</label>
+                  <input class="form-control" type="number" step="0.01" min="0.01" name="credits_{{ index }}" id="id_credits_{{ index }}">
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <button type="submit" class="btn btn-accent mt-3">Calculate SGPA</button>
+        </form>
+
+        {% if result %}
+        <div class="alert alert-success mt-4" role="status">
+          <h2 class="h6">Semester GPA (SGPA)</h2>
+          <p class="mb-1 fs-4">{{ result.value_rounded }}</p>
+          <p class="small mb-1"><strong>Formula:</strong> {{ result.formula }}</p>
+          <p class="small mb-1">Total credits: {{ result.extra.total_credits }}</p>
+          <p class="small mb-0">{{ result.explanation }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">SGPA vs CGPA</h2>
+        <p class="small text-muted mb-0">
+          SGPA covers one semester. CGPA is the cumulative average across
+          semesters - use the Overall CGPA calculator once you have each
+          semester's SGPA and credits.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var countInput = document.getElementById("{{ form.subject_count.id_for_label }}");
+  var rows = document.querySelectorAll(".subject-row");
+  function sync() {
+    var count = parseInt(countInput && countInput.value, 10) || 1;
+    rows.forEach(function (row) {
+      var index = parseInt(row.getAttribute("data-index"), 10);
+      row.hidden = index > count;
+    });
+  }
+  if (countInput) {
+    countInput.addEventListener("change", sync);
+    countInput.addEventListener("input", sync);
+    sync();
+  }
+})();
+</script>
+{% endblock %}

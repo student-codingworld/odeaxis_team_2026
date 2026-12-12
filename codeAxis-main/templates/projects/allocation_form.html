@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Allocate a project{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Allocate a project</h1>
+        <p class="text-white-50 mb-0">Pick a difficulty; one eligible approved active project is chosen at random.</p>
+      </div>
+      <a href="{% url 'projects:allocation_list' %}" class="btn btn-outline-light btn-sm">&larr; All allocations</a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger small mb-3">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <form method="post" novalidate>
+              {% csrf_token %}
+              <div class="mb-3">
+                <label for="{{ form.enrollment.id_for_label }}" class="form-label small">{{ form.enrollment.label }}</label>
+                {{ form.enrollment }}
+                {% if form.enrollment.help_text %}<div class="form-text small">{{ form.enrollment.help_text }}</div>{% endif %}
+                {% if form.enrollment.errors %}<div class="text-danger small">{{ form.enrollment.errors }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label for="{{ form.difficulty.id_for_label }}" class="form-label small">{{ form.difficulty.label }} *</label>
+                {{ form.difficulty }}
+                <div class="form-text small" id="suggestion-hint">
+                  Suggested from the student's qualification: Diploma &rarr; Easy, BCA/Other &rarr; Medium, B.Tech &rarr; Hard.
+                </div>
+                {% if form.difficulty.errors %}<div class="text-danger small">{{ form.difficulty.errors }}</div>{% endif %}
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label for="{{ form.start_date.id_for_label }}" class="form-label small">{{ form.start_date.label }}</label>
+                  {{ form.start_date }}
+                  {% if form.start_date.errors %}<div class="text-danger small">{{ form.start_date.errors }}</div>{% endif %}
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label for="{{ form.due_date.id_for_label }}" class="form-label small">{{ form.due_date.label }}</label>
+                  {{ form.due_date }}
+                  {% if form.due_date.errors %}<div class="text-danger small">{{ form.due_date.errors }}</div>{% endif %}
+                </div>
+              </div>
+              <div class="mb-3">
+                <label for="{{ form.special_instructions.id_for_label }}" class="form-label small">{{ form.special_instructions.label }}</label>
+                {{ form.special_instructions }}
+                {% if form.special_instructions.errors %}<div class="text-danger small">{{ form.special_instructions.errors }}</div>{% endif %}
+              </div>
+              <button type="submit" class="btn btn-accent">Allocate project</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">How it works</h2>
+            <ol class="small mb-0">
+              <li>Select the enrollment and a difficulty (Easy / Medium / Hard).</li>
+              <li>The system randomly picks one approved active project template matching the student's program, branch, registered qualification and the selected difficulty.</li>
+              <li>The chosen project, selected difficulty and deadline are recorded on the allocation.</li>
+              <li>If nothing matches, an error explains what to fix &mdash; no allocation is created.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var enrollment = document.getElementById("id_enrollment");
+  var difficulty = document.getElementById("id_difficulty");
+  var hint = document.getElementById("suggestion-hint");
+  if (!enrollment || !difficulty) return;
+  var map = {{ suggestion_map_json|safe }};
+  // suggestion_map is a JSON-ish {pk: "CODE"} object rendered server-side.
+  function applySuggestion() {
+    var option = enrollment.options[enrollment.selectedIndex];
+    var pk = option ? option.value : "";
+    var suggested = map[pk];
+    if (!suggested) {
+      hint.textContent = "Suggested from the student's qualification: Diploma -> Easy, BCA/Other -> Medium, B.Tech -> Hard.";
+      return;
+    }
+    if (suggested) difficulty.value = suggested;
+    hint.textContent = "Suggested difficulty for this student: " + suggested.toLowerCase() + ". You may override it.";
+  }
+  enrollment.addEventListener("change", applySuggestion);
+  if (enrollment.value) applySuggestion();
+})();
+</script>
+{% endblock %}

@@ -45,18 +45,6 @@
           </div>
         </div>
 
-        <div class="card border-0 shadow-sm mt-4">
-          <div class="card-body">
-            <h2 class="h6 text-uppercase text-primary">Payment instructions</h2>
-            {% if PAYMENT_QR_IMAGE_URL %}
-            <div class="text-center mb-3">
-              <img src="{{ PAYMENT_QR_IMAGE_URL }}" alt="Payment QR code"
-                   class="img-fluid rounded" style="max-height: 220px;">
-            </div>
-            {% endif %}
-            <p class="small mb-0">{{ PAYMENT_INSTRUCTIONS|linebreaksbr }}</p>
-          </div>
-        </div>
       </div>
 
       <div class="col-lg-6">
@@ -153,6 +141,28 @@
         {% endif %}
       </div>
     </div>
+
+    <section class="payment-instructions-card card border-0 shadow-sm mt-4"
+             aria-labelledby="payment-instructions-heading">
+      <div class="card-body">
+        <h2 id="payment-instructions-heading" class="h6 text-uppercase text-primary mb-3">
+          Payment instructions
+        </h2>
+        <div class="row g-3 align-items-center">
+          {% if PAYMENT_QR_IMAGE_URL %}
+          <div class="col-12 col-md-4 col-lg-3 text-center">
+            <img src="{{ PAYMENT_QR_IMAGE_URL }}" alt="Payment QR code"
+                 class="payment-qr-code img-fluid rounded">
+          </div>
+          {% endif %}
+          <div class="{% if PAYMENT_QR_IMAGE_URL %}col-12 col-md-8 col-lg-9{% else %}col-12{% endif %}">
+            <p class="payment-instructions small mb-0">
+              {{ PAYMENT_INSTRUCTIONS|linebreaksbr }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
     {% endif %}
   </div>
 </section>

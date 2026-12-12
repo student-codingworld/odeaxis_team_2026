@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Refund policy{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <nav aria-label="Breadcrumb" class="mb-3">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Refund policy</li>
+      </ol>
+    </nav>
+
+    <h1 class="h2 mb-4">Refund policy</h1>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="alert alert-warning" role="note">
+          <strong>Placeholder notice.</strong> Final, campaign-specific refund
+          terms are being published; the principles below describe how refund
+          requests are handled today.
+        </div>
+
+        <h2 class="h5">Principles we follow</h2>
+        <ul>
+          <li>Refund requests are assessed against the campaign and batch terms published at the time of enrollment.</li>
+          <li>Duplicate or erroneous payments identified by administrators are refunded to the original payment method.</li>
+          <li>If a campaign or batch is cancelled by CodeAxis before it starts, paid enrollments are refunded in full.</li>
+          <li>Where substantial delivery has already occurred (allocated projects, completed examinations), refund eligibility is reduced accordingly.</li>
+        </ul>
+
+        <h2 class="h5 mt-4">How to request a refund</h2>
+        <ol>
+          <li>Sign in and note your enrollment and payment references.</li>
+          <li>Submit a request through the <a href="{% url 'core:contact' %}" class="link-light">contact form</a>, including the payment reference.</li>
+          <li>Our team reviews the request and replies by email with the decision and next steps.</li>
+        </ol>
+
+        <p class="mb-0 text-white-50 small">
+          Approved refunds are processed through the original payment channel;
+          processing times depend on the payment provider.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

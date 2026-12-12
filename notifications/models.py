@@ -33,6 +33,7 @@ class EmailTemplate(models.Model):
         ("PAYMENT_PROOF_RECEIVED", "Payment proof received"),
         ("PAYMENT_VERIFIED", "Payment verified"),
         ("PAYMENT_REJECTED", "Payment rejected"),
+        ("CERTIFICATION_PAYMENT", "Certification payment request"),
         ("CERTIFICATE_ISSUED", "Certificate issued"),
         ("CERTIFICATE_REVOKED", "Certificate revoked"),
         ("CERTIFICATE_REISSUED", "Certificate reissued"),
@@ -145,6 +146,10 @@ class EmailDeliveryLog(models.Model):
         FAILED = "FAILED", "Failed"
         RETRYING = "RETRYING", "Retrying"
 
+    class SendingMethod(models.TextChoices):
+        AUTOMATIC = "AUTOMATIC", "Automatic"
+        MANUAL = "MANUAL", "Manual"
+
     event = models.CharField(max_length=64)
     recipient = models.EmailField()
     subject = models.CharField(max_length=255)
@@ -154,6 +159,27 @@ class EmailDeliveryLog(models.Model):
     attempts = models.PositiveSmallIntegerField(default=0)
     last_error = models.TextField(blank=True)
     attachment_names = models.CharField(max_length=500, blank=True)
+    enrollment = models.ForeignKey(
+        "enrollments.Enrollment",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="email_delivery_logs",
+        help_text="Enrollment this delivery belongs to (certification payment notifications).",
+    )
+    sending_method = models.CharField(
+        max_length=12,
+        choices=SendingMethod.choices,
+        default=SendingMethod.AUTOMATIC,
+    )
+    initiated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="Administrator who manually sent this notification.",
+    )
     email_template = models.ForeignKey(
         EmailTemplate,
         on_delete=models.SET_NULL,
@@ -179,6 +205,7 @@ class EmailDeliveryLog(models.Model):
         indexes = [
             models.Index(fields=["status", "created_at"]),
             models.Index(fields=["event", "status"]),
+            models.Index(fields=["event", "enrollment"]),
         ]
 
     def __str__(self):

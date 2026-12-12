@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}{{ template.name }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ template.name }}</h1>
+        <p class="text-white-50 mb-0 font-monospace small">{{ template.template_code }} &middot; {{ template.get_certificate_type_display }}</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'certificates:template_update' pk=template.pk %}" class="btn btn-outline-light btn-sm">Edit</a>
+        <a href="{% url 'certificates:template_list' %}" class="btn btn-outline-light btn-sm">&larr; Templates</a>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <h2 class="h6 text-uppercase text-primary mb-0">Template settings</h2>
+              {% if template.content_status == "ACTIVE" %}
+              <span class="badge text-bg-success">{{ template.get_content_status_display }}</span>
+              {% else %}
+              <span class="badge text-bg-secondary">{{ template.get_content_status_display }}</span>
+              {% endif %}
+            </div>
+            <ul class="list-unstyled small mb-0">
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Title</span><span>{{ template.title }}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Subtitle</span><span>{{ template.subtitle|default:"-" }}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Orientation</span><span>{{ template.get_page_orientation_display }}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">PDF background</span><span>{% if template.pdf_template %}Uploaded{% else %}Built-in layout{% endif %}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">PDF text style</span><span>{{ template.get_pdf_font_family_display }}, {{ template.get_pdf_font_style_display }}, {{ template.pdf_font_size }} pt</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Organization</span><span>{{ template.organization_name }}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Signatory</span><span>{{ template.signatory_name|default:"-" }}{% if template.signatory_designation %}, {{ template.signatory_designation }}{% endif %}</span></li>
+              <li class="d-flex justify-content-between py-1 border-bottom"><span class="text-white-50">Shows</span>
+                <span>
+                  {% if template.show_program %}program {% endif %}
+                  {% if template.show_campaign %}campaign {% endif %}
+                  {% if template.show_batch %}batch {% endif %}
+                  {% if template.show_duration %}duration {% endif %}
+                  {% if template.show_score %}score {% endif %}
+                  {% if template.show_issue_date %}date {% endif %}
+                  {% if template.show_certificate_id %}number {% endif %}
+                  {% if template.show_qr %}QR{% endif %}
+                </span>
+              </li>
+              <li class="py-1"><span class="text-white-50">Body text</span><br>{{ template.body_text|default:"-"|linebreaksbr }}</li>
+            </ul>
+
+            <h3 class="h6 text-uppercase text-primary mt-4">Allowed placeholders</h3>
+            <p class="small font-monospace mb-0">
+              {% for token in placeholder_list %}<span class="badge text-bg-dark me-1">{{ token }}</span>{% endfor %}
+            </p>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Lifecycle</h2>
+            <div class="d-flex flex-wrap gap-2">
+              {% for action, label in transitions %}
+              <form method="post" action="{% url 'certificates:template_action' pk=template.pk action=action %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-light">{{ label }}</button>
+              </form>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body text-center">
+            <h2 class="h6 text-uppercase text-primary">Preview</h2>
+            <p class="small text-white-50">Rendered with sample data - no certificate is created.</p>
+            <a href="{% url 'certificates:template_preview' pk=template.pk %}" target="_blank" rel="noopener"
+               class="btn btn-accent btn-sm mb-3">Open preview (JPG)</a>
+            <a href="{% url 'certificates:template_pdf_preview' pk=template.pk %}" target="_blank" rel="noopener"
+               class="btn btn-outline-light btn-sm mb-3">Open sample PDF</a>
+            <div>
+              <a href="{% url 'certificates:template_preview' pk=template.pk %}" target="_blank" rel="noopener">
+                <img src="{% url 'certificates:template_preview' pk=template.pk %}"
+                     alt="Certificate preview for {{ template.name }}"
+                     class="img-fluid rounded border border-secondary">
+              </a>
+            </div>
+            <iframe src="{% url 'certificates:template_pdf_preview' pk=template.pk %}"
+                    title="Sample PDF certificate preview"
+                    class="certificate-pdf-preview w-100 mt-3"
+                    loading="lazy"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

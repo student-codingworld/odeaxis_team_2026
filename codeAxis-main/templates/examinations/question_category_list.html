@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Question categories{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h3 mb-0">Question categories</h1>
+      <div class="d-flex gap-2">
+        <a href="{% url 'examinations:category_create' %}" class="btn btn-accent btn-sm">Add category</a>
+        <a href="{% url 'examinations:list' %}" class="btn btn-outline-light btn-sm">&larr; Questions</a>
+      </div>
+    </div>
+
+    <form method="get" class="row g-2 mb-4">
+      <div class="col-md-5">
+        <label class="visually-hidden" for="id_category_q">Search categories</label>
+        <input type="search" id="id_category_q" name="q" value="{{ request.GET.q }}"
+               class="form-control" placeholder="Search category name or description">
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-accent">Search</button>
+      </div>
+    </form>
+
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+          <thead>
+            <tr><th>Name</th><th>Slug</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for category in categories %}
+            <tr>
+              <td>{{ category.name }}</td>
+              <td class="font-monospace small">{{ category.slug }}</td>
+              <td>
+                {% if category.is_active %}
+                <span class="badge text-bg-success">Active</span>
+                {% else %}
+                <span class="badge text-bg-secondary">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a href="{% url 'examinations:category_update' pk=category.pk %}" class="btn btn-sm btn-outline-light">Edit</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-white-50 py-4">No categories yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-4" aria-label="Question category pages">
+      <ul class="pagination pagination-sm justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q|urlencode }}">&laquo; Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q|urlencode }}">Next &raquo;</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

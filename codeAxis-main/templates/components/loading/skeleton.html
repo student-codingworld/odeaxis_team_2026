@@ -1,0 +1,8 @@
+<div class="ca-skeleton-screen" data-loading-skeleton
+     {% if skeleton_id %}id="{{ skeleton_id }}"{% endif %} hidden
+     role="status" aria-live="polite"
+     aria-label="{{ loading_label|default:'Loading content' }}">
+  <span class="ca-skeleton-line ca-skeleton-line-heading" aria-hidden="true"></span>
+  <span class="ca-skeleton-line" aria-hidden="true"></span>
+  <span class="ca-skeleton-line ca-skeleton-line-short" aria-hidden="true"></span>
+</div>

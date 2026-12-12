@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Payment{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Payment &middot; {{ enrollment.enrollment_number }}</h1>
+        <p class="text-white-50 mb-0">{{ enrollment.batch.name }} &middot; {{ enrollment.batch.program.name }}</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'payments:my_payments' %}" class="btn btn-outline-light btn-sm">&larr; My payments</a>
+      </div>
+    </div>
+
+    {% if not_required %}
+    <div class="alert alert-secondary" role="status">
+      <h2 class="h6 alert-heading">No payment required</h2>
+      <p class="mb-0">This enrollment is free - there is nothing to pay. Certificate
+      eligibility will not require a payment step.</p>
+    </div>
+
+    {% else %}
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Amount breakdown</h2>
+            <ul class="list-unstyled mb-0">
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Original amount</span>
+                <span>{{ payment.original_amount }} {{ payment.currency }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 border-bottom">
+                <span class="text-white-50">Discount{% if enrollment.offer_name_snapshot %} ({{ enrollment.offer_name_snapshot }}){% endif %}</span>
+                <span>-{{ payment.discount_amount }} {{ payment.currency }}</span>
+              </li>
+              <li class="d-flex justify-content-between py-1 fw-bold">
+                <span>Final payable amount</span>
+                <span class="text-accent">{{ payment.final_amount }} {{ payment.currency }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <h2 class="h6 text-uppercase text-primary mb-0">Payment status</h2>
+              {% if payment.status == "VERIFIED" %}
+              <span class="badge text-bg-success fs-6">{{ payment.get_status_display }}</span>
+              {% elif payment.status == "REJECTED" %}
+              <span class="badge text-bg-danger fs-6">{{ payment.get_status_display }}</span>
+              {% elif payment.status == "SUBMITTED" or payment.status == "UNDER_REVIEW" %}
+              <span class="badge text-bg-info fs-6">{{ payment.get_status_display }}</span>
+              {% else %}
+              <span class="badge text-bg-warning fs-6">{{ payment.get_status_display }}</span>
+              {% endif %}
+            </div>
+
+            <ul class="list-unstyled small mb-0">
+              {% if payment.submitted_at %}
+              <li class="mb-1"><span class="text-white-50">Submitted:</span> {{ payment.submitted_at|date:"d M Y H:i" }}</li>
+              {% endif %}
+              {% if payment.transaction_id %}
+              <li class="mb-1"><span class="text-white-50">Transaction:</span> <span class="font-monospace">{{ payment.transaction_id }}</span></li>
+              {% endif %}
+              {% if payment.payment_method %}
+              <li class="mb-1"><span class="text-white-50">Method:</span> {{ payment.get_payment_method_display }}</li>
+              {% endif %}
+              {% if payment.amount_paid > 0 %}
+              <li class="mb-1"><span class="text-white-50">Amount paid:</span> {{ payment.amount_paid }} {{ payment.currency }}</li>
+              {% endif %}
+              {% if payment.verified_at %}
+              <li class="mb-1"><span class="text-white-50">Verified:</span> {{ payment.verified_at|date:"d M Y H:i" }}</li>
+              {% endif %}
+            </ul>
+
+            {% if payment.status == "REJECTED" and payment.rejection_reason %}
+            <div class="alert alert-danger mt-3 mb-0" role="alert">
+              <h3 class="h6 alert-heading">Rejected</h3>
+              <p class="mb-0 small">{{ payment.rejection_reason }}</p>
+            </div>
+            {% endif %}
+            {% if payment.status == "VERIFIED" %}
+            <div class="alert alert-success mt-3 mb-0" role="status">
+              <p class="mb-0 small">Your payment is verified. Your certificate
+              eligibility has been updated.</p>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if proof_form %}
+        <div class="card border-0 shadow-sm mt-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">
+              {% if payment.status == "REJECTED" %}Upload a corrected proof{% else %}Upload your payment proof{% endif %}
+            </h2>
+            <p class="small text-white-50">Uploading a proof never verifies the
+            payment automatically - our team reviews it manually.</p>
+            <form method="post" enctype="multipart/form-data" novalidate>
+              {% csrf_token %}
+              <div class="mb-3">
+                <label for="{{ proof_form.transaction_id.id_for_label }}" class="form-label small">{{ proof_form.transaction_id.label }} *</label>
+                {{ proof_form.transaction_id }}
+                {% if proof_form.transaction_id.errors %}<div class="text-danger small">{{ proof_form.transaction_id.errors }}</div>{% endif %}
+                {% if proof_form.transaction_id.help_text %}<div class="form-text">{{ proof_form.transaction_id.help_text }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label for="{{ proof_form.payment_method.id_for_label }}" class="form-label small">{{ proof_form.payment_method.label }} *</label>
+                {{ proof_form.payment_method }}
+                {% if proof_form.payment_method.errors %}<div class="text-danger small">{{ proof_form.payment_method.errors }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label for="{{ proof_form.payment_reference.id_for_label }}" class="form-label small">{{ proof_form.payment_reference.label }}</label>
+                {{ proof_form.payment_reference }}
+                {% if proof_form.payment_reference.errors %}<div class="text-danger small">{{ proof_form.payment_reference.errors }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label for="{{ proof_form.amount_paid.id_for_label }}" class="form-label small">{{ proof_form.amount_paid.label }}</label>
+                {{ proof_form.amount_paid }}
+                {% if proof_form.amount_paid.errors %}<div class="text-danger small">{{ proof_form.amount_paid.errors }}</div>{% endif %}
+                {% if proof_form.amount_paid.help_text %}<div class="form-text">{{ proof_form.amount_paid.help_text }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label for="{{ proof_form.payment_proof.id_for_label }}" class="form-label small">{{ proof_form.payment_proof.label }} *</label>
+                {{ proof_form.payment_proof }}
+                {% if proof_form.payment_proof.errors %}<div class="text-danger small">{{ proof_form.payment_proof.errors }}</div>{% endif %}
+                {% if proof_form.payment_proof.help_text %}<div class="form-text">{{ proof_form.payment_proof.help_text }}</div>{% endif %}
+              </div>
+              <button type="submit" class="btn btn-accent">Submit proof</button>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <section class="payment-instructions-card card border-0 shadow-sm mt-4"
+             aria-labelledby="payment-instructions-heading">
+      <div class="card-body">
+        <h2 id="payment-instructions-heading" class="h6 text-uppercase text-primary mb-3">
+          Payment instructions
+        </h2>
+        <div class="row g-3 align-items-center">
+          {% if PAYMENT_QR_IMAGE_URL %}
+          <div class="col-12 col-md-4 col-lg-3 text-center">
+            <img src="{{ PAYMENT_QR_IMAGE_URL }}" alt="Payment QR code"
+                 class="payment-qr-code img-fluid rounded">
+          </div>
+          {% endif %}
+          <div class="{% if PAYMENT_QR_IMAGE_URL %}col-12 col-md-8 col-lg-9{% else %}col-12{% endif %}">
+            <p class="payment-instructions small mb-0">
+              {{ PAYMENT_INSTRUCTIONS|linebreaksbr }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

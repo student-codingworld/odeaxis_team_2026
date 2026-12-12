@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Saved filters | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Saved filters</h1>
+        <p class="text-white-50 mb-0">Your personal filter sets for reporting.</p>
+      </div>
+      <a href="{% url 'reports:menu' %}" class="btn btn-outline-light btn-sm">&larr; Reports portal</a>
+    </div>
+
+    {% if items %}
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Report</th>
+              <th>Filters</th>
+              <th>Saved on</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+            <tr>
+              <td>{{ item.name }}</td>
+              <td>{{ item.report_title|default:item.report_key }}</td>
+              <td><code>{{ item.querystring|default:"All data" }}</code></td>
+              <td>{{ item.created_at|date:"d M Y, H:i" }}</td>
+              <td class="text-nowrap">
+                <a href="{% url 'reports:report_detail' item.report_key %}?{{ item.querystring }}" class="btn btn-sm btn-outline-light">Apply</a>
+                <form method="post" action="{% url 'reports:saved_filter_delete' item.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Delete this saved filter?">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+      No saved filters yet. Open a report, set filters and save the set from the report page.
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

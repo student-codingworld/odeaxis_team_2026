@@ -20,4 +20,7 @@ urlpatterns = [
     path("", include("ambassadors.urls")),
     path("", include("core.urls")),
     path("ai-tools/", include("ai_tools.urls")),
+    path("", include("team_announcements.urls")),
+    path("system/backups/", include("backup_management.urls")),
+    path("system/health/", include("system_health.urls")),
 ]

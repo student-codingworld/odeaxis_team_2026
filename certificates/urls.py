@@ -34,6 +34,11 @@ urlpatterns = [
         name="template_preview",
     ),
     path(
+        "content/certificates/templates/<int:pk>/pdf-preview/",
+        views.TemplatePdfPreviewView.as_view(),
+        name="template_pdf_preview",
+    ),
+    path(
         "content/certificates/templates/<int:pk>/<str:action>/",
         views.TemplateActionView.as_view(),
         name="template_action",
@@ -75,6 +80,11 @@ urlpatterns = [
         "my-certificates/<int:pk>/download/<str:fmt>/",
         views.MyCertificateDownloadView.as_view(),
         name="my_certificate_download",
+    ),
+    path(
+        "my-certificates/<int:pk>/preview/",
+        views.MyCertificatePreviewView.as_view(),
+        name="my_certificate_preview",
     ),
     # Public verification (spec section 16).
     path(

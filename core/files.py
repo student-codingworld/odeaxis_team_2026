@@ -11,7 +11,9 @@ from django.http import FileResponse, Http404
 from django.utils.http import content_disposition_header
 
 
-def protected_file_response(fieldfile, *, filename=None, public=False):
+def protected_file_response(
+    fieldfile, *, filename=None, public=False, inline=False
+):
     """Stream a stored file with safe headers.
 
     Raises ``Http404`` when the file is missing or unreadable so callers
@@ -28,7 +30,7 @@ def protected_file_response(fieldfile, *, filename=None, public=False):
         raise Http404("File is not available.")
     content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
     response = FileResponse(fieldfile, content_type=content_type)
-    response["Content-Disposition"] = content_disposition_header(True, name)
+    response["Content-Disposition"] = content_disposition_header(not inline, name)
     response["X-Content-Type-Options"] = "nosniff"
     response["Cache-Control"] = "public, max-age=300" if public else "private, no-store"
     return response

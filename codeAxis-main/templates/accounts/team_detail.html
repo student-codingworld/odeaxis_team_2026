@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Manage {{ team_member.username }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ team_member.get_full_name|default:team_member.username }}</h1>
+        <p class="text-white-50 mb-0">
+          @{{ team_member.username }} &middot; {{ team_member.email }}
+          &middot; <span class="badge text-bg-primary">{{ team_member.get_role_display }}</span>
+          &middot;
+          {% if team_member.account_status == "ACTIVE" %}
+          <span class="badge text-bg-success">{{ team_member.get_account_status_display }}</span>
+          {% elif team_member.account_status == "SUSPENDED" or team_member.account_status == "LOCKED" %}
+          <span class="badge text-bg-danger">{{ team_member.get_account_status_display }}</span>
+          {% else %}
+          <span class="badge text-bg-secondary">{{ team_member.get_account_status_display }}</span>
+          {% endif %}
+          {% if team_member.must_change_password %}
+          <span class="badge text-bg-warning">Password change pending</span>
+          {% endif %}
+        </p>
+      </div>
+      <a href="{% url 'accounts:team_list' %}" class="btn btn-outline-light btn-sm">&larr; Back to team list</a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Profile &amp; role</h2>
+            <form method="post" action="{% url 'accounts:team_update' team_member.pk %}">
+              {% csrf_token %}
+              <div class="mb-3">
+                <label for="id_email" class="form-label small">Email</label>
+                <input type="email" name="email" id="id_email" class="form-control" value="{{ update_form.email.value|default:'' }}">
+              </div>
+              <div class="row g-2">
+                <div class="col-md-6 mb-3">
+                  <label for="id_first_name" class="form-label small">First name</label>
+                  <input type="text" name="first_name" id="id_first_name" class="form-control" value="{{ update_form.first_name.value|default:'' }}">
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label for="id_last_name" class="form-label small">Last name</label>
+                  <input type="text" name="last_name" id="id_last_name" class="form-control" value="{{ update_form.last_name.value|default:'' }}">
+                </div>
+              </div>
+              <div class="mb-3">
+                <label for="id_role" class="form-label small">Role</label>
+                <select name="role" id="id_role" class="form-select">
+                  {% for value, label in role_choices %}
+                  <option value="{{ value }}" {% if team_member.role == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <button type="submit" class="btn btn-accent btn-sm">Save changes</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Security actions</h2>
+            <div class="d-flex flex-wrap gap-2">
+              {% if team_member.account_status == "ACTIVE" %}
+              <form method="post" action="{% url 'accounts:team_status' team_member.pk %}" data-confirm="Suspend this account? Existing sessions will be revoked.">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="suspend">
+                <button type="submit" class="btn btn-outline-warning btn-sm">Suspend</button>
+              </form>
+              <form method="post" action="{% url 'accounts:team_status' team_member.pk %}" data-confirm="Lock this account? Existing sessions will be revoked.">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="lock">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Lock</button>
+              </form>
+              <form method="post" action="{% url 'accounts:team_status' team_member.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="deactivate">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Deactivate</button>
+              </form>
+              {% else %}
+              <form method="post" action="{% url 'accounts:team_status' team_member.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="activate">
+                <button type="submit" class="btn btn-success btn-sm">Activate</button>
+              </form>
+              {% endif %}
+
+              <form method="post" action="{% url 'accounts:team_reset_password' team_member.pk %}" data-confirm="Reset the password? A new temporary password will be issued and sessions revoked.">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-light btn-sm">Reset password</button>
+              </form>
+
+              <form method="post" action="{% url 'accounts:team_revoke_sessions' team_member.pk %}" data-confirm="Revoke all active sessions for this user?">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-light btn-sm">Revoke sessions</button>
+              </form>
+            </div>
+            <p class="small text-white-50 mt-3 mb-0">
+              Temporary passwords are displayed exactly once and are never stored
+              in plain text.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Account facts</h2>
+            <ul class="list-unstyled small mb-0 text-white-50">
+              <li><strong>Created:</strong> {{ team_member.date_joined|date:"Y-m-d H:i" }}</li>
+              <li><strong>Last login:</strong> {{ team_member.last_login|date:"Y-m-d H:i"|default:"Never" }}</li>
+              <li><strong>Staff access:</strong> {{ team_member.is_active|yesno:"Active,Inactive" }} (is_active={{ team_member.is_active }})</li>
+              <li><strong>Force password change:</strong> {{ team_member.must_change_password|yesno:"Yes,No" }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+          <div class="card-body">
+            <h2 class="h6 text-uppercase text-primary">Recent audit activity</h2>
+            {% if audit_logs %}
+            <ul class="list-unstyled small mb-0">
+              {% for entry in audit_logs %}
+              <li class="mb-2">
+                <span class="badge text-bg-secondary me-1">{{ entry.action }}</span>
+                <span class="text-white-50">{{ entry.timestamp|date:"Y-m-d H:i" }} - {{ entry.description }}</span>
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="small text-white-50 mb-0">No audit entries yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

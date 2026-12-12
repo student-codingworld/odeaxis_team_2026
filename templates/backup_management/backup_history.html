@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Backup history | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Backup history</h1>
+        <p class="text-white-50 mb-0">Searchable record of every backup job with transfer, verification and protection state.</p>
+      </div>
+      <a href="{% url 'backup_management:dashboard' %}" class="btn btn-outline-light btn-sm">&larr; Backup dashboard</a>
+    </div>
+
+    <form method="get" class="row g-2 mb-4 align-items-end">
+      <div class="col-md-3">
+        <label for="id_q" class="form-label small text-white-50 mb-1">Search</label>
+        <input type="text" id="id_q" name="q" value="{{ filter_q }}" class="form-control" placeholder="Backup ID, filename or database">
+      </div>
+      <div class="col-md-2">
+        <label for="id_type" class="form-label small text-white-50 mb-1">Backup type</label>
+        <select id="id_type" name="type" class="form-select">
+          <option value="">All types</option>
+          {% for value, label in types %}
+          <option value="{{ value }}" {% if filter_type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label for="id_kind" class="form-label small text-white-50 mb-1">Content</label>
+        <select id="id_kind" name="kind" class="form-select">
+          <option value="">All content</option>
+          {% for value, label in kinds %}
+          <option value="{{ value }}" {% if filter_kind == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label for="id_status" class="form-label small text-white-50 mb-1">Creation status</label>
+        <select id="id_status" name="status" class="form-select">
+          <option value="">All statuses</option>
+          {% for value, label in statuses %}
+          <option value="{{ value }}" {% if filter_status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label for="id_protection" class="form-label small text-white-50 mb-1">Protection</label>
+        <select id="id_protection" name="protection" class="form-select">
+          <option value="">Any</option>
+          <option value="protected" {% if filter_protection == "protected" %}selected{% endif %}>Protected</option>
+          <option value="unprotected" {% if filter_protection == "unprotected" %}selected{% endif %}>Unprotected</option>
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-primary w-100">Apply</button>
+      </div>
+    </form>
+
+    {% if page.object_list %}
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Backup ID</th><th>Type</th><th>Created</th><th>Size</th>
+              <th>Creation</th><th>Transfer</th><th>Verified</th><th>Protected</th>
+              <th>Expiry</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for record in page.object_list %}
+            <tr>
+              <td class="text-nowrap small">{{ record.backup_id }}</td>
+              <td class="text-nowrap">{{ record.get_backup_type_display }}</td>
+              <td class="text-nowrap">{{ record.created_at|date:"d M Y, H:i" }}</td>
+              <td>{{ record.size_display }}</td>
+              <td>
+                {% if record.creation_status == "COMPLETED" %}
+                <span class="badge text-bg-success">Completed</span>
+                {% elif record.creation_status == "FAILED" %}
+                <span class="badge text-bg-danger" title="{{ record.failure_reason|truncatechars:120 }}">Failed</span>
+                {% else %}
+                <span class="badge text-bg-secondary">{{ record.get_creation_status_display }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% with s=record.transfers.all %}
+                {% if not s %}
+                <span class="text-white-50 small">No destination</span>
+                {% else %}
+                {% for t in s %}
+                <span class="badge {% if t.status == 'VERIFIED' %}text-bg-success{% elif t.status == 'FAILED' %}text-bg-danger{% elif t.status == 'TRANSFERRING' %}text-bg-info{% else %}text-bg-secondary{% endif %}" title="{{ t.destination.name }}">{{ t.destination.name|truncatechars:14 }}</span>
+                {% endfor %}
+                {% endif %}
+                {% endwith %}
+              </td>
+              <td>
+                {% if record.last_verified_at %}
+                <span class="badge text-bg-success" title="{{ record.last_verified_at }}">Yes</span>
+                {% else %}<span class="text-white-50 small">—</span>{% endif %}
+              </td>
+              <td>
+                {% if record.is_protected %}<span class="badge text-bg-info">Protected</span>
+                {% else %}<span class="text-white-50 small">—</span>{% endif %}
+              </td>
+              <td class="text-nowrap small">{{ record.expiry|date:"d M Y"|default:"manual" }}</td>
+              <td class="text-nowrap">
+                <a href="{% url 'backup_management:backup_details' record.pk %}" class="btn btn-sm btn-outline-light">View</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if page.has_other_pages %}
+    <nav class="mt-3" aria-label="Backup history pages">
+      <ul class="pagination justify-content-center">
+        {% if page.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page.previous_page_number }}&{{ request.GET.urlencode }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+        {% if page.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page.next_page_number }}&{{ request.GET.urlencode }}">Next</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="alert alert-info">No backups match the selected filters.</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

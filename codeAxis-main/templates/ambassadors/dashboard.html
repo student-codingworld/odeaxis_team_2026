@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}Ambassador dashboard{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Ambassador dashboard</h1>
+        <p class="text-white-50 mb-0">{{ profile.full_name }} &middot; {{ profile.display_category }} &middot;
+          <span class="badge {% if profile.status == 'ACTIVE' %}text-bg-success{% elif profile.status == 'PENDING' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">
+            {{ profile.get_status_display }}
+          </span>
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'ambassadors:referral_list' %}" class="btn btn-outline-light btn-sm">My referrals</a>
+        <a href="{% url 'ambassadors:ledger' %}" class="btn btn-outline-light btn-sm">Ledger</a>
+        <a href="{% url 'ambassadors:withdrawal_claims' %}" class="btn btn-outline-light btn-sm">Withdrawals</a>
+      </div>
+    </div>
+
+    {% if profile.status == 'PENDING' %}
+    <div class="alert alert-warning" role="status">
+      Your application is under review. You will receive your referral code once an administrator
+      activates your account.
+    </div>
+    {% elif profile.status != 'ACTIVE' %}
+    <div class="alert alert-secondary" role="status">
+      Your Ambassador account is {{ profile.get_status_display|lower }}.
+      {% if profile.status_reason %}Reason: {{ profile.status_reason }}{% endif %}
+    </div>
+    {% endif %}
+
+    {% if profile.status == 'ACTIVE' %}
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <div class="small text-white-50">Your permanent referral code</div>
+          <div class="fs-4 font-monospace text-warning" id="referralCode">{{ profile.referral_code }}</div>
+        </div>
+        <button type="button" class="btn btn-accent" data-copy-target="#referralCode">
+          <i class="bi bi-clipboard me-1"></i>Copy code
+        </button>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100 text-center">
+          <div class="card-body">
+            <div class="small text-white-50">Total referred</div>
+            <div class="fs-3">{{ total_referrals }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100 text-center">
+          <div class="card-body">
+            <div class="small text-white-50">Successful referrals</div>
+            <div class="fs-3 text-warning">{{ successful_referrals }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100 text-center">
+          <div class="card-body">
+            <div class="small text-white-50">Rewards credited</div>
+            <div class="fs-4">₹{{ totals.rewards|default:0 }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100 text-center">
+          <div class="card-body">
+            <div class="small text-white-50">Available balance</div>
+            <div class="fs-3 text-success">₹{{ balance }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="small text-white-50">Milestone bonus</div>
+            <div class="fw-semibold">₹{{ totals.bonuses|default:0 }} credited</div>
+            <div class="progress my-2" style="height:8px;">
+              <div class="progress-bar bg-warning" style="width: {{ milestone_progress.toward_bonus|floatformat:0 }}0%"></div>
+            </div>
+            <div class="small text-white-50">{{ milestone_progress.toward_bonus }}/{{ milestone_progress.bonus_target }} toward ₹500 bonus</div>
+          </div>
+        </div>
+      </div>
+      {% if profile.category == 'STUDENT_AMBASSADOR' %}
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="small text-white-50">Ambassador Certificate</div>
+            <div class="fw-semibold">
+              {% if live_certificate %}Issued ({{ live_certificate.certificate_number }}){% else %}
+              {{ milestone_progress.toward_certificate }}/{{ milestone_progress.certificate_target }} referrals
+              {% endif %}
+            </div>
+            {% if not live_certificate %}
+            <div class="progress my-2" style="height:8px;">
+              <div class="progress-bar bg-info" style="width: {{ milestone_progress.toward_certificate|floatformat:0 }}0%"></div>
+            </div>
+            {% endif %}
+            <div class="small text-white-50">Eligible at 6 successful referrals</div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <div class="small text-white-50">Next milestone</div>
+            <div class="fw-semibold small">{{ next_milestone.label }}</div>
+            {% if next_milestone.remaining %}
+            <div class="small text-white-50 mt-2">{{ next_milestone.remaining }} more successful referral{{ next_milestone.remaining|pluralize }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info" role="note">
+      <strong>Minimum withdrawal claim: ₹200.</strong>
+      To claim your available reward credits, email <strong>coderzone7565@gmail.com</strong> with
+      your requested amount. Payouts are processed manually by the CodeAxis team. Sending an email
+      does not guarantee approval or payment.
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0">Recent referrals</h2>
+            <a href="{% url 'ambassadors:referral_list' %}" class="small">View all</a>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-sm mb-0 align-middle">
+                <thead><tr><th>Student</th><th>Date</th><th>Status</th></tr></thead>
+                <tbody>
+                  {% for r in referrals %}
+                  <tr>
+                    <td>{{ r.student.full_name }}</td>
+                    <td class="small">{{ r.referred_at|date:"d M Y" }}</td>
+                    <td><span class="badge text-bg-secondary small">{{ r.get_status_display }}</span></td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="3" class="text-center text-white-50 py-4">No referrals yet. Share your code to get started.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0">Recent ledger</h2>
+            <a href="{% url 'ambassadors:ledger' %}" class="small">View all</a>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-sm mb-0 align-middle">
+                <thead><tr><th>Type</th><th class="text-end">Amount</th><th>Date</th></tr></thead>
+                <tbody>
+                  {% for tx in recent_transactions %}
+                  <tr>
+                    <td class="small">{{ tx.get_transaction_type_display }}</td>
+                    <td class="text-end {% if tx.is_credit %}text-success{% else %}text-danger{% endif %}">
+                      {% if tx.is_credit %}+{% else %}-{% endif %}₹{{ tx.amount }}
+                    </td>
+                    <td class="small">{{ tx.created_at|date:"d M" }}</td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="3" class="text-center text-white-50 py-4">No transactions yet.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

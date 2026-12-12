@@ -9,6 +9,7 @@ from django.views import View
 from django.views.generic import DetailView, ListView
 
 from accounts.permissions import RoleRequiredMixin
+from core.files import protected_file_response
 
 from .forms import (
     CertificateIssueForm,
@@ -22,6 +23,7 @@ from .services import (
     issue_certificate,
     reissue_certificate,
     render_template_preview,
+    render_template_preview_files,
     revoke_certificate,
     transition_template,
 )
@@ -174,6 +176,23 @@ class TemplatePreviewView(RoleRequiredMixin, View):
         template = get_object_or_404(CertificateTemplate, pk=pk)
         jpg_bytes = render_template_preview(template)
         return HttpResponse(jpg_bytes, content_type="image/jpeg")
+
+
+class TemplatePdfPreviewView(RoleRequiredMixin, View):
+    """Render a sample PDF using the template without issuing a certificate."""
+
+    allowed_roles = CONTENT_MANAGERS
+
+    def get(self, request, pk):
+        template = get_object_or_404(CertificateTemplate, pk=pk)
+        pdf_bytes, _jpg_bytes = render_template_preview_files(template)
+        response = HttpResponse(pdf_bytes, content_type="application/pdf")
+        response["Content-Disposition"] = (
+            f'inline; filename="{template.template_code}-sample.pdf"'
+        )
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 # --- Administrator issuance portal ------------------------------------------
@@ -358,23 +377,35 @@ class MyCertificateDownloadView(RoleRequiredMixin, View):
         return _file_response(certificate, fmt)
 
 
+class MyCertificatePreviewView(RoleRequiredMixin, View):
+    """Inline preview of an issued JPG, limited to its certificate owner."""
+
+    allowed_roles = STUDENT_ROLES
+
+    def get(self, request, pk):
+        certificate = get_object_or_404(
+            Certificate,
+            pk=pk,
+            enrollment__student=request.user.student_profile,
+        )
+        return protected_file_response(
+            certificate.jpg_file,
+            filename=f"{certificate.certificate_number}.jpg",
+            inline=True,
+        )
+
+
 def _file_response(certificate: Certificate, fmt: str) -> HttpResponse:
     if fmt == "pdf" and certificate.pdf_file:
-        response = HttpResponse(
-            certificate.pdf_file.open("rb").read(), content_type="application/pdf"
+        return protected_file_response(
+            certificate.pdf_file,
+            filename=f"{certificate.certificate_number}.pdf",
         )
-        response["Content-Disposition"] = (
-            f'attachment; filename="{certificate.certificate_number}.pdf"'
-        )
-        return response
     if fmt == "jpg" and certificate.jpg_file:
-        response = HttpResponse(
-            certificate.jpg_file.open("rb").read(), content_type="image/jpeg"
+        return protected_file_response(
+            certificate.jpg_file,
+            filename=f"{certificate.certificate_number}.jpg",
         )
-        response["Content-Disposition"] = (
-            f'attachment; filename="{certificate.certificate_number}.jpg"'
-        )
-        return response
     from django.http import Http404
 
     raise Http404("Requested certificate file is not available.")

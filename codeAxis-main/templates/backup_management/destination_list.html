@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Backup destinations | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Backup destinations</h1>
+        <p class="text-white-50 mb-0">Registered offsite recovery devices. Disabling or replacing a destination never deletes existing backup files.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'backup_management:destination_create' %}" class="btn btn-accent btn-sm">
+          <i class="bi bi-plus-lg me-1"></i>Register destination
+        </a>
+        <a href="{% url 'backup_management:dashboard' %}" class="btn btn-outline-light btn-sm">&larr; Dashboard</a>
+      </div>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if rows %}
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-dark table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Name</th><th>Type</th><th>Enabled</th><th>Device</th>
+              <th>Last heartbeat</th><th>Last sync</th><th>Last transfer</th>
+              <th>Pending</th><th>Failed</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            {% with destination=row.destination health=row.health %}
+            <tr>
+              <td class="text-nowrap">
+                <strong>{{ destination.name }}</strong>
+                {% if destination.device_identity %}<div class="small text-white-50">{{ destination.device_identity }}</div>{% endif %}
+              </td>
+              <td class="text-nowrap small">{{ destination.get_destination_type_display }}</td>
+              <td>
+                {% if destination.is_enabled %}<span class="badge text-bg-success">Enabled</span>
+                {% else %}<span class="badge text-bg-secondary">Disabled</span>{% endif %}
+              </td>
+              <td>
+                {% if health.state == "online" %}<span class="badge text-bg-success">Online</span>
+                {% elif health.state == "never_seen" %}<span class="badge text-bg-secondary">Never seen</span>
+                {% elif health.state == "stale" %}<span class="badge text-bg-warning text-dark">Stale</span>
+                {% else %}<span class="badge text-bg-danger">Offline</span>{% endif %}
+                {% if destination.agent_version %}<div class="small text-white-50">v{{ destination.agent_version }}</div>{% endif %}
+              </td>
+              <td class="text-nowrap small">{{ destination.last_heartbeat|date:"d M, H:i:s"|default:"—" }}</td>
+              <td class="text-nowrap small">{{ destination.last_sync_at|date:"d M, H:i"|default:"—" }}</td>
+              <td class="text-nowrap small">{{ destination.last_successful_transfer_at|date:"d M, H:i"|default:"—" }}</td>
+              <td>{{ health.pending }}</td>
+              <td>{% if health.failed %}<span class="text-danger">{{ health.failed }}</span>{% else %}0{% endif %}</td>
+              <td class="text-nowrap">
+                <a href="{% url 'backup_management:destination_update' destination.pk %}" class="btn btn-sm btn-outline-light" title="Edit">Edit</a>
+                <form method="post" action="{% url 'backup_management:destination_toggle' destination.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  {% if destination.is_enabled %}
+                  <input type="hidden" name="action" value="disable">
+                  <button class="btn btn-sm btn-outline-warning" title="Disable (files are never deleted)"
+                          onclick="return confirm('Disable this destination? Pending transfers will pause. Existing backup files are NOT deleted.');">Disable</button>
+                  {% else %}
+                  <input type="hidden" name="action" value="enable">
+                  <button class="btn btn-sm btn-outline-success" title="Enable">Enable</button>
+                  {% endif %}
+                </form>
+                <form method="post" action="{% url 'backup_management:destination_rotate' destination.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-light" title="Rotate device token"
+                          onclick="return confirm('Rotate the device token? The agent must be updated with the new token immediately.');">Rotate</button>
+                </form>
+                <form method="post" action="{% url 'backup_management:destination_revoke' destination.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger" title="Revoke device credential"
+                          onclick="return confirm('Revoke the device credential? New authenticated transfers will be blocked immediately. Existing files are NOT deleted.');">Revoke</button>
+                </form>
+              </td>
+            </tr>
+            {% endwith %}
+            {% empty %}
+            <tr><td colspan="10" class="text-white-50">No destinations registered yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="alert alert-secondary small mt-3 mb-0">
+      <i class="bi bi-info-circle me-1"></i>
+      The external device pulls backups over restricted SFTP using its own
+      key pair; the private key never reaches this server.
+      {% if not sftp_enabled %}<strong class="text-warning">SFTP destination support is currently disabled by configuration.</strong>{% endif %}
+      See <code>UBUNTU_AGENT_SETUP.md</code> for device installation steps.
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+      No agent backup destinations yet. Register the Ubuntu DR device to enable
+      offsite recovery copies, or use Google Drive below as an optional
+      second destination.
+      <a href="{% url 'backup_management:destination_create' %}" class="alert-link">Register destination</a>
+    </div>
+    {% endif %}
+
+    {# ---- Optional Google Drive destination (own connection workflow) ---- #}
+    {% include "backup_management/gdrive_panel.html" %}
+  </div>
+</section>
+{% endblock %}

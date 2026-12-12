@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Analytics &amp; Live Dashboard | CodeAxis{% endblock %}
+{% block extra_head %}
+<link href="{% static 'css/analytics.css' %}" rel="stylesheet">
+{% endblock %}
+{% block content %}
+<section class="py-4 analytics-page"
+         id="analyticsRoot"
+         data-url-data="{% url 'reports:analytics_data' %}"
+         data-url-csv-state="{% url 'reports:analytics_csv_state' %}"
+         data-url-csv-upload="{% url 'reports:analytics_csv_upload' %}"
+         data-url-csv-chart="{% url 'reports:analytics_csv_chart' %}"
+         data-url-csv-clear="{% url 'reports:analytics_csv_clear' %}"
+         data-default-from="{{ default_date_from }}"
+         data-default-to="{{ default_date_to }}">
+  <div class="container">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">Analytics &amp; Live Dashboard</h1>
+        <p class="text-white-50 mb-0">
+          Live, read-only operational metrics for the Reports &amp; Audit Manager.
+          Data is aggregated from existing CodeAxis records — nothing is modified.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span id="analyticsUpdated" class="small text-white-50" aria-live="polite">
+          Not refreshed yet
+        </span>
+        <span class="badge text-bg-success" title="The dashboard refreshes itself every 30 seconds">
+          Auto-refresh: 30 s
+        </span>
+        <button type="button" id="analyticsRefresh" class="btn btn-accent btn-sm">
+          <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Refresh
+        </button>
+      </div>
+    </div>
+
+    <div id="analyticsError" class="alert alert-danger d-none" role="alert"></div>
+
+    <noscript>
+      <div class="alert alert-warning" role="alert">
+        JavaScript is required for live charts and refresh. Enable JavaScript
+        to use the Analytics &amp; Live Dashboard.
+      </div>
+    </noscript>
+
+    <form method="get" id="analyticsFilters" class="row g-2 mb-4 align-items-end" aria-label="Analytics filters">
+      <div class="col-6 col-md-2">
+        <label for="id_date_from" class="form-label small text-white-50 mb-1">From date</label>
+        <input type="date" id="id_date_from" name="date_from" class="form-control"
+               value="{{ raw_date_from }}" aria-describedby="analyticsFilterHelp">
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="id_date_to" class="form-label small text-white-50 mb-1">To date</label>
+        <input type="date" id="id_date_to" name="date_to" class="form-control"
+               value="{{ raw_date_to }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="id_action" class="form-label small text-white-50 mb-1">Activity type</label>
+        <select id="id_action" name="action" class="form-select">
+          <option value="">All actions</option>
+          {% for action in action_choices %}
+          <option value="{{ action }}" {% if raw_action == action %}selected{% endif %}>{{ action }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="id_role" class="form-label small text-white-50 mb-1">User role</label>
+        <select id="id_role" name="role" class="form-select">
+          <option value="">All roles</option>
+          {% for value, label in role_choices %}
+          <option value="{{ value }}" {% if raw_role == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="id_result" class="form-label small text-white-50 mb-1">Activity status</label>
+        <select id="id_result" name="result" class="form-select">
+          <option value="">All results</option>
+          {% for value, label in result_choices %}
+          <option value="{{ value }}" {% if raw_result == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="id_category" class="form-label small text-white-50 mb-1">Report category</label>
+        <select id="id_category" name="category" class="form-select">
+          <option value="">All categories</option>
+          {% for category in category_choices %}
+          <option value="{{ category }}" {% if raw_category == category %}selected{% endif %}>{{ category }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 d-flex flex-wrap gap-2 mt-1">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="bi bi-funnel me-1" aria-hidden="true"></i>Apply filters
+        </button>
+        <button type="button" id="analyticsClearFilters" class="btn btn-outline-light btn-sm">
+          Clear filters
+        </button>
+        <span id="analyticsFilterHelp" class="small text-white-50 align-self-center">
+          Filters apply to the relevant KPI cards and charts; invalid values are ignored.
+        </span>
+      </div>
+    </form>
+
+    <h2 class="h5 section-title">Overview</h2>
+    <div id="analyticsKpis" class="row g-3 mb-4" aria-busy="true" aria-live="polite">
+      {% for _ in "123456" %}
+      <div class="col-6 col-md-4 col-xl-3">
+        <div class="card chart-card border-0 shadow-sm skeleton-card">
+          <div class="card-body">
+            <div class="skeleton-line w-50 mb-2"></div>
+            <div class="skeleton-line w-75 skeleton-line-lg"></div>
+            <div class="skeleton-line w-75"></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div id="analyticsSections" aria-busy="true">
+      {% for _ in "12" %}
+      <div class="mb-4">
+        <div class="skeleton-line w-25 mb-3 skeleton-line-title"></div>
+        <div class="row g-3">
+          {% for _ in "12" %}
+          <div class="col-md-6 col-xl-4">
+            <div class="card chart-card border-0 shadow-sm skeleton-card">
+              <div class="card-body">
+                <div class="skeleton-line w-50 mb-3"></div>
+                <div class="skeleton-canvas"></div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <h2 class="h5 section-title mt-2">CSV Analytics Explorer</h2>
+    <p class="text-white-50 small mb-3">
+      Upload a previously exported CSV to explore it independently. Files are
+      validated and processed in memory, kept only in your session, and are
+      never imported into CodeAxis business data. Maximum size 5&nbsp;MB.
+    </p>
+
+    <form method="post" id="csvUploadForm" class="mb-3" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="card border-0 shadow-sm csv-upload-card">
+        <div class="card-body">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-6">
+              <label for="csvFile" class="form-label small text-white-50 mb-1">CSV file</label>
+              <input type="file" class="form-control" id="csvFile" name="file"
+                     accept=".csv,text/csv" required>
+            </div>
+            <div class="col-md-3 d-grid">
+              <button type="submit" class="btn btn-primary btn-sm" id="csvUploadButton">
+                <i class="bi bi-upload me-1" aria-hidden="true"></i>Upload &amp; preview
+              </button>
+            </div>
+            <div class="col-md-3">
+              <p id="csvUploadStatus" class="small mb-0" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <div id="csvPanel" class="d-none">
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+              <h3 class="h6 mb-1" id="csvPanelTitle">Dataset</h3>
+              <p class="small text-white-50 mb-0" id="csvPanelMeta"></p>
+            </div>
+            <button type="button" id="csvClearButton" class="btn btn-outline-accent btn-sm">
+              <i class="bi bi-trash me-1" aria-hidden="true"></i>Clear dataset
+            </button>
+          </div>
+          <ul id="csvWarnings" class="small mb-0 d-none"></ul>
+          <div class="table-responsive csv-preview-wrap mt-2">
+            <table class="table table-dark table-sm table-hover mb-0" id="csvPreviewTable">
+              <caption class="visually-hidden">Preview of the uploaded CSV dataset</caption>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="small text-white-50 mb-0 mt-2" id="csvPreviewNote"></p>
+        </div>
+      </div>
+
+      <form method="post" id="csvChartForm" class="mb-4">
+        {% csrf_token %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h3 class="h6 mb-3">Build a chart from this dataset</h3>
+            <div class="row g-2 align-items-end">
+              <div class="col-6 col-md-2">
+                <label for="csvChartType" class="form-label small text-white-50 mb-1">Chart type</label>
+                <select id="csvChartType" name="chart_type" class="form-select form-select-sm">
+                  <option value="bar">Bar</option>
+                  <option value="line">Line</option>
+                  <option value="pie">Pie</option>
+                  <option value="doughnut">Doughnut</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="csvCategoryColumn" class="form-label small text-white-50 mb-1">Category column</label>
+                <select id="csvCategoryColumn" name="category_column" class="form-select form-select-sm" required>
+                  <option value="">Choose a column…</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="csvValueColumn" class="form-label small text-white-50 mb-1">Value column (optional)</label>
+                <select id="csvValueColumn" name="value_column" class="form-select form-select-sm">
+                  <option value="">— count rows only —</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-2">
+                <label for="csvAggregation" class="form-label small text-white-50 mb-1">Aggregation</label>
+                <select id="csvAggregation" name="aggregation" class="form-select form-select-sm">
+                  <option value="count">Count</option>
+                  <option value="sum">Sum</option>
+                  <option value="avg">Average</option>
+                  <option value="min">Minimum</option>
+                  <option value="max">Maximum</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-1">
+                <label for="csvLimit" class="form-label small text-white-50 mb-1">Max points</label>
+                <input type="number" id="csvLimit" name="limit" class="form-control form-control-sm"
+                       min="1" max="100" value="20">
+              </div>
+              <div class="col-6 col-md-1 d-grid">
+                <button type="submit" class="btn btn-primary btn-sm" id="csvChartButton">Chart</button>
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="csvFilterColumn" class="form-label small text-white-50 mb-1">Filter column (optional)</label>
+                <select id="csvFilterColumn" name="filter_column" class="form-select form-select-sm">
+                  <option value="">No filter</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="csvFilterValue" class="form-label small text-white-50 mb-1">Filter equals value</label>
+                <input type="text" id="csvFilterValue" name="filter_value"
+                       class="form-control form-control-sm" placeholder="e.g. active" disabled>
+              </div>
+            </div>
+            <p id="csvChartStatus" class="small mb-0 mt-2" aria-live="polite"></p>
+          </div>
+        </div>
+      </form>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h3 class="h6" id="csvChartTitle">Chart preview</h3>
+          <div class="chart-canvas-wrap csv-chart-wrap">
+            <canvas id="csvChartCanvas" role="img" aria-label="CSV dataset chart"></canvas>
+          </div>
+          <p id="csvChartEmpty" class="small text-white-50 mb-0 d-none">
+            No data matches the current chart selection.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/analytics_dashboard.js' %}"></script>
+{% endblock %}

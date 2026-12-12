@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Application Performance{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="mb-3">
+      <h1 class="h3 mb-1">Application Performance</h1>
+      <p class="text-white-50 small mb-0">
+        Lightweight OS-level sampling. Request-level metrics are not instrumented in
+        CodeAxis today and are shown as unavailable rather than estimated.
+      </p>
+    </div>
+    {% include "system_health/partials/nav.html" %}
+    {% include "system_health/partials/refresh_bar.html" %}
+    {% include "system_health/partials/latest_card.html" %}
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Current metrics</h2>
+      </div>
+      <div class="card-body pt-2">
+        <div class="row g-3">
+          {% for label, value in metric_rows %}
+          <div class="col-md-6 col-xl-4">
+            <div class="small text-white-50">{{ label }}</div>
+            <div class="fw-semibold">{{ value }}</div>
+          </div>
+          {% empty %}
+          <div class="col-12 small text-white-50">No metrics stored yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Check history</h2>
+      </div>
+      <div class="card-body pt-2">
+        {% include "system_health/partials/history_table.html" %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'system_health/health.js' %}"></script>
+{% endblock %}

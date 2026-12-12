@@ -1,0 +1,77 @@
+{% extends "ai_tools/cgpa_base.html" %}
+
+{% block calculator_body %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.cgpa.id_for_label }}">{{ form.cgpa.label }}</label>
+            {{ form.cgpa }}
+            {% for err in form.cgpa.errors %}
+            <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.conversion_rule.id_for_label }}">{{ form.conversion_rule.label }}</label>
+            {{ form.conversion_rule }}
+            {% if form.conversion_rule.help_text %}
+            <div class="form-text">{{ form.conversion_rule.help_text }}</div>
+            {% endif %}
+          </div>
+          <div class="mb-3" id="customMultiplierRow" hidden>
+            <label class="form-label" for="{{ form.custom_multiplier.id_for_label }}">{{ form.custom_multiplier.label }}</label>
+            {{ form.custom_multiplier }}
+            {% for err in form.custom_multiplier.errors %}
+            <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <button type="submit" class="btn btn-accent">Convert</button>
+        </form>
+
+        {% if result %}
+        <div class="alert alert-success mt-4" role="status">
+          <h2 class="h6">Result</h2>
+          <p class="mb-1 fs-4">{{ result.value_rounded }}%</p>
+          <p class="small mb-1"><strong>Formula:</strong> {{ result.formula }}</p>
+          <p class="small mb-0">{{ formula_explanation }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6">Before you rely on this number</h2>
+        <p class="small text-muted mb-0">
+          Universities publish their own conversion policies and they can
+          change. Use this result for planning and always cross-check with
+          your institution's official notification or transcript legend.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var rule = document.getElementById("{{ form.conversion_rule.id_for_label }}");
+  var row = document.getElementById("customMultiplierRow");
+  function sync() {
+    if (!rule || !row) return;
+    row.hidden = rule.value !== "custom";
+  }
+  if (rule) {
+    rule.addEventListener("change", sync);
+    sync();
+  }
+})();
+</script>
+{% endblock %}

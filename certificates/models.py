@@ -7,13 +7,16 @@ later template or catalogue edits. Issuance is blocked for enrollments
 that already hold a live (VALID/EXPIRED) certificate.
 """
 import secrets
+import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
 
+from .layouts import default_pdf_layout, validate_pdf_layout
+from .validators import validate_certificate_template_pdf
 from projects.models import ContentStatus
 
 # Controlled placeholders usable in template text (spec section 14).
@@ -40,6 +43,12 @@ hex_color_validator = RegexValidator(
     r"^#?[0-9A-Fa-f]{6}$", "Use a hex color like #0B2545."
 )
 
+
+def certificate_template_pdf_upload_path(instance, filename):
+    """Keep uploaded source PDFs on non-guessable private media paths."""
+    return f"certificates/templates/pdf/{uuid.uuid4().hex}.pdf"
+
+
 # Certificate statuses that count as "live" (block a second issuance).
 LIVE_STATUSES = ("VALID", "EXPIRED")
 
@@ -62,6 +71,17 @@ class CertificateTemplate(models.Model):
         LANDSCAPE = "LANDSCAPE", "Landscape"
         PORTRAIT = "PORTRAIT", "Portrait"
 
+    class PdfFontFamily(models.TextChoices):
+        HELVETICA = "Helvetica", "Helvetica"
+        TIMES = "Times", "Times"
+        COURIER = "Courier", "Courier"
+
+    class PdfFontStyle(models.TextChoices):
+        NORMAL = "normal", "Regular"
+        BOLD = "bold", "Bold"
+        ITALIC = "italic", "Italic"
+        BOLD_ITALIC = "bold_italic", "Bold italic"
+
     name = models.CharField(max_length=150)
     template_code = models.CharField(max_length=30, unique=True)
     certificate_type = models.CharField(
@@ -76,6 +96,28 @@ class CertificateTemplate(models.Model):
     footer_text = models.CharField(max_length=300, blank=True)
     background_image = models.ImageField(
         upload_to="certificates/templates/backgrounds/", blank=True, null=True
+    )
+    pdf_template = models.FileField(
+        upload_to=certificate_template_pdf_upload_path,
+        blank=True,
+        null=True,
+        validators=[validate_certificate_template_pdf],
+        help_text="Optional one-page PDF background, up to 10 MB.",
+    )
+    pdf_layout = models.JSONField(default=default_pdf_layout, blank=True)
+    pdf_font_family = models.CharField(
+        max_length=20,
+        choices=PdfFontFamily.choices,
+        default=PdfFontFamily.HELVETICA,
+    )
+    pdf_font_style = models.CharField(
+        max_length=20,
+        choices=PdfFontStyle.choices,
+        default=PdfFontStyle.NORMAL,
+    )
+    pdf_font_size = models.PositiveSmallIntegerField(
+        default=24,
+        validators=[MinValueValidator(6), MaxValueValidator(96)],
     )
     logo = models.ImageField(
         upload_to="certificates/templates/logos/", blank=True, null=True
@@ -152,6 +194,10 @@ class CertificateTemplate(models.Model):
                         + ", ".join(sorted(ALLOWED_PLACEHOLDERS))
                     )
                     break
+        try:
+            validate_pdf_layout(self.pdf_layout)
+        except ValidationError as exc:
+            errors["pdf_layout"] = exc.messages
         if errors:
             raise ValidationError(errors)
 

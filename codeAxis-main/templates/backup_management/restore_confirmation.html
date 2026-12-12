@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Restore {% if stage == "confirm" %}confirmation{% else %}request{% endif %} | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width: 820px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h3 mb-0">
+        {% if stage == "confirm" %}Confirm restoration{% else %}Initiate restoration{% endif %}
+      </h1>
+      <a href="{% url 'backup_management:recovery_center' %}" class="btn btn-outline-light btn-sm">&larr; Recovery Center</a>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="alert alert-danger" role="alert">
+      <h2 class="h6 alert-heading">Warning — restoration modifies database contents</h2>
+      <span class="small">Restoration is strictly manual. Nothing in the system will ever run it automatically. A pre-restoration backup of the current database is created and verified before any restore begins.</span>
+    </div>
+
+    {% if stage == "request" %}
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-transparent fw-semibold">Selected recovery point</div>
+      <div class="card-body small">
+        <dl class="row mb-0">
+          <dt class="col-sm-4 text-white-50">Backup ID</dt><dd class="col-sm-8 font-monospace">{{ record.backup_id }}</dd>
+          <dt class="col-sm-4 text-white-50">Created</dt><dd class="col-sm-8">{{ record.created_at|date:"d M Y, H:i:s" }}</dd>
+          <dt class="col-sm-4 text-white-50">Type</dt><dd class="col-sm-8">{{ record.get_backup_type_display }} · {{ record.get_content_kind_display }}</dd>
+          <dt class="col-sm-4 text-white-50">Database</dt><dd class="col-sm-8">{{ record.database_name|default:"—" }}</dd>
+          <dt class="col-sm-4 text-white-50">Size</dt><dd class="col-sm-8">{{ record.size_display }}</dd>
+          <dt class="col-sm-4 text-white-50">Encryption</dt>
+          <dd class="col-sm-8">{% if record.encryption_method %}{{ record.encryption_method }} ({{ record.encryption_key_id }}){% else %}none{% endif %}</dd>
+        </dl>
+        <hr>
+        <div class="fw-semibold mb-1">Pre-flight checks</div>
+        <ul class="list-unstyled mb-0">
+          {% for check in eligibility.checks %}
+          <li class="mb-1">
+            {% if check.ok %}<i class="bi bi-check-circle-fill text-success me-1"></i>
+            {% else %}<i class="bi bi-x-circle-fill text-danger me-1"></i>{% endif %}
+            <strong>{{ check.name }}</strong> — <span class="text-white-50">{{ check.detail }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+          {% endif %}
+          <div class="mb-3">
+            <label for="{{ form.target_mode.id_for_label }}" class="form-label">Restore target</label>
+            {{ form.target_mode }}
+            {% for e in form.target_mode.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label for="{{ form.target_database.id_for_label }}" class="form-label">Target database name</label>
+            {{ form.target_database }}
+            <div class="form-text">{{ form.target_database.help_text }}</div>
+            {% for e in form.target_database.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger">Continue to confirmation…</button>
+            <a href="{% url 'backup_management:recovery_center' %}" class="btn btn-outline-light">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {% else %}
+    {# ---- stage == confirm ---- #}
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-transparent fw-semibold">Final confirmation</div>
+      <div class="card-body small">
+        <dl class="row mb-0">
+          <dt class="col-sm-4 text-white-50">Backup</dt><dd class="col-sm-8 font-monospace">{{ record.backup_id }}</dd>
+          <dt class="col-sm-4 text-white-50">Target</dt>
+          <dd class="col-sm-8">
+            <code>{{ job.target_database }}</code>
+            {% if job.target_mode == "PRODUCTION" %}
+            <span class="badge text-bg-danger ms-1">PRODUCTION</span>
+            {% else %}
+            <span class="badge text-bg-info ms-1">separate recovery DB</span>
+            {% endif %}
+          </dd>
+          <dt class="col-sm-4 text-white-50">Initiated</dt>
+          <dd class="col-sm-8">{{ job.created_at|date:"d M Y, H:i:s" }} by {{ job.initiated_by.username }}</dd>
+          <dt class="col-sm-4 text-white-50">Pre-restore backup</dt>
+          <dd class="col-sm-8">Will be created and verified before the restore starts.</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="run">
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+          {% endif %}
+          <div class="mb-3">
+            <label for="{{ form.password.id_for_label }}" class="form-label">Confirm your password</label>
+            {{ form.password }}
+            {% for e in form.password.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <label for="{{ form.confirmation.id_for_label }}" class="form-label">Type <code>{{ record.backup_id }}</code> to confirm</label>
+            {{ form.confirmation }}
+            {% for e in form.confirmation.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <div class="form-check">
+              {{ form.acknowledge_pre_backup }}
+              <label class="form-check-label" for="{{ form.acknowledge_pre_backup.id_for_label }}">
+                {{ form.acknowledge_pre_backup.label }}
+              </label>
+            </div>
+            {% for e in form.acknowledge_pre_backup.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger"
+                    onclick="return confirm('Start the restoration now? This modifies database contents.');">
+              <i class="bi bi-exclamation-octagon me-1"></i>Start restoration
+            </button>
+            <button type="submit" name="action" value="cancel" formnovalidate class="btn btn-outline-light">Cancel job</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

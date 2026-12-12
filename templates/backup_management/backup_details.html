@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{{ record.backup_id }} | CodeAxis{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h1 class="h3 mb-1">{{ record.backup_id }}</h1>
+        <p class="text-white-50 mb-0">
+          {{ record.get_backup_type_display }} · {{ record.get_content_kind_display }}
+          {% if record.is_protected %}<span class="badge text-bg-info ms-1">Protected</span>{% endif %}
+        </p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'backup_management:backup_history' %}" class="btn btn-outline-light btn-sm">&larr; History</a>
+        {% if record.creation_status == "COMPLETED" %}
+        <a href="{% url 'backup_management:download_metadata' record.pk %}" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-download me-1"></i>Recovery manifest
+        </a>
+        <a href="{% url 'backup_management:restore_request' record.pk %}" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-arrow-counterclockwise me-1"></i>Initiate restoration
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-header bg-transparent fw-semibold">Backup details</div>
+          <div class="card-body">
+            <dl class="row mb-0 small">
+              <dt class="col-sm-4 text-white-50">Status</dt>
+              <dd class="col-sm-8">
+                {% if record.creation_status == "COMPLETED" %}<span class="badge text-bg-success">Completed</span>
+                {% elif record.creation_status == "FAILED" %}<span class="badge text-bg-danger">Failed</span>
+                {% else %}<span class="badge text-bg-secondary">{{ record.get_creation_status_display }}</span>{% endif %}
+                {% if record.last_verified_at %}<span class="badge text-bg-success ms-1">Locally verified</span>{% endif %}
+              </dd>
+              <dt class="col-sm-4 text-white-50">Created</dt>
+              <dd class="col-sm-8">{{ record.created_at|date:"d M Y, H:i:s" }}
+                {% if record.created_by %}<span class="text-white-50">by {{ record.created_by.username }}</span>{% endif %}
+              </dd>
+              <dt class="col-sm-4 text-white-50">Completed</dt>
+              <dd class="col-sm-8">{{ record.completed_at|date:"d M Y, H:i:s"|default:"—" }}</dd>
+              <dt class="col-sm-4 text-white-50">Database</dt>
+              <dd class="col-sm-8">{{ record.database_name|default:"—" }}</dd>
+              <dt class="col-sm-4 text-white-50">Filename</dt>
+              <dd class="col-sm-8 text-break">{{ record.filename }}</dd>
+              <dt class="col-sm-4 text-white-50">Original size</dt>
+              <dd class="col-sm-8">{{ record.original_size|filesizeformat|default:"—" }}</dd>
+              <dt class="col-sm-4 text-white-50">Stored size</dt>
+              <dd class="col-sm-8">{{ record.final_size|filesizeformat|default:"—" }}</dd>
+              <dt class="col-sm-4 text-white-50">Compression</dt>
+              <dd class="col-sm-8">{{ record.compression_method|default:"—" }}</dd>
+              <dt class="col-sm-4 text-white-50">Encryption</dt>
+              <dd class="col-sm-8">
+                {% if record.encryption_method %}{{ record.encryption_method }} <span class="text-white-50">(key: {{ record.encryption_key_id }})</span>
+                {% else %}<span class="text-warning">None</span>{% endif %}
+              </dd>
+              <dt class="col-sm-4 text-white-50">SHA-256 (stored)</dt>
+              <dd class="col-sm-8 font-monospace small text-break">{{ record.sha256_encrypted|slice:":32" }}…</dd>
+              <dt class="col-sm-4 text-white-50">Expiry</dt>
+              <dd class="col-sm-8">{{ record.expiry|date:"d M Y, H:i"|default:"No automatic expiry (manual)" }}</dd>
+              {% if record.failure_reason %}
+              <dt class="col-sm-4 text-white-50">Failure reason</dt>
+              <dd class="col-sm-8 text-danger small text-break">{{ record.failure_reason }}</dd>
+              {% endif %}
+            </dl>
+          </div>
+        </div>
+
+        {% if problems %}
+        <div class="alert alert-danger">
+          <strong>Local verification problems:</strong>
+          <ul class="mb-0 small">
+            {% for p in problems %}<li>{{ p }}</li>{% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent fw-semibold">Protection</div>
+          <div class="card-body">
+            {% if record.is_protected %}
+            <p class="small mb-2">
+              Protected since {{ record.protected_at|date:"d M Y, H:i" }}
+              {% if record.protected_by %}by {{ record.protected_by.username }}{% endif %}.
+              <br>Reason: <em>{{ record.protected_reason|default:"—" }}</em>
+            </p>
+            <form method="post" action="{% url 'backup_management:unprotect_backup' record.pk %}" class="d-inline"
+                  onsubmit="return confirm('Unprotect this backup? It will only become eligible for FUTURE retention evaluation — nothing is deleted now.');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-warning btn-sm">Unprotect</button>
+            </form>
+            {% else %}
+            <form method="post" action="{% url 'backup_management:protect_backup' record.pk %}">
+              {% csrf_token %}
+              <div class="mb-2">
+                <label for="id_reason" class="form-label small text-white-50 mb-1">Protection reason</label>
+                <textarea id="id_reason" name="reason" class="form-control" rows="2" required
+                          placeholder="Why must this recovery point be preserved?"></textarea>
+              </div>
+              <button type="submit" class="btn btn-accent btn-sm">
+                <i class="bi bi-shield-lock me-1"></i>Protect backup
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-header bg-transparent d-flex justify-content-between">
+            <span class="fw-semibold">External transfers</span>
+            <span class="small text-white-50">{{ summary.verified }}/{{ summary.total }} verified</span>
+          </div>
+          <ul class="list-group list-group-flush">
+            {% for transfer in transfers %}
+            <li class="list-group-item bg-transparent text-white border-secondary">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <strong class="small">{{ transfer.destination.name }}</strong>
+                  <div class="small text-white-50">
+                    {% if transfer.status == "VERIFIED" %}
+                    <span class="badge text-bg-success">Verified</span> {{ transfer.verified_at|date:"d M, H:i" }}
+                    {% elif transfer.status == "FAILED" %}
+                    <span class="badge text-bg-danger">Failed</span>
+                    <div class="text-danger">{{ transfer.failure_reason|truncatechars:90 }}</div>
+                    {% elif transfer.status == "TRANSFERRING" %}
+                    <span class="badge text-bg-info">Transferring</span>
+                    {% elif transfer.status == "TRANSFERRED" %}
+                    <span class="badge text-bg-primary">Transferred</span>
+                    {% else %}
+                    <span class="badge text-bg-secondary">Pending transfer</span>
+                    {% endif %}
+                    {% if transfer.attempts %} · attempt {{ transfer.attempts }}{% endif %}
+                  </div>
+                </div>
+                {% if transfer.status == "FAILED" or transfer.status == "PENDING" %}
+                <form method="post" action="{% url 'backup_management:retry_transfer' transfer.pk %}">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-light" title="Retry transfer">Retry</button>
+                </form>
+                {% endif %}
+              </div>
+            </li>
+            {% empty %}
+            <li class="list-group-item bg-transparent text-white-50 border-secondary">
+              No destinations registered yet —
+              <a href="{% url 'backup_management:destination_list' %}" class="link-light">add one</a>.
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        {% if restore_jobs %}
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent fw-semibold">Restore jobs for this backup</div>
+          <ul class="list-group list-group-flush">
+            {% for job in restore_jobs %}
+            <li class="list-group-item bg-transparent text-white border-secondary small">
+              <span class="badge {% if job.status == 'COMPLETED' %}text-bg-success{% elif job.status == 'FAILED' %}text-bg-danger{% else %}text-bg-secondary{% endif %}">{{ job.status }}</span>
+              {{ job.created_at|date:"d M, H:i" }} · {{ job.initiated_by.username }} · {{ job.target_database|default:job.target_mode }}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Background Tasks{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <div class="mb-3">
+      <h1 class="h3 mb-1">Background Tasks</h1>
+      <p class="text-white-50 small mb-0">
+        Queue monitoring is only active when a background task framework is installed.
+        CodeAxis runs long work through detached management commands instead.
+      </p>
+    </div>
+    {% include "system_health/partials/nav.html" %}
+    {% include "system_health/partials/refresh_bar.html" %}
+    {% include "system_health/partials/latest_card.html" %}
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Queue status</h2>
+      </div>
+      <div class="card-body pt-2">
+        <div class="row g-3">
+          {% for label, value in metric_rows %}
+          <div class="col-md-6 col-xl-4">
+            <div class="small text-white-50">{{ label }}</div>
+            <div class="fw-semibold">{{ value }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% if not result or result.status == "NOT_CONFIGURED" %}
+        <div class="alert alert-secondary mt-3 mb-0" role="status">
+          <i class="bi bi-info-circle" aria-hidden="true"></i>
+          Not Configured / Not Applicable &mdash; no Celery, Redis, Django-Q or similar
+          queue system is installed, and none will be installed just for monitoring.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 px-3">
+        <h2 class="h6 text-uppercase text-accent section-title mb-0">Check history</h2>
+      </div>
+      <div class="card-body pt-2">
+        {% include "system_health/partials/history_table.html" %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'system_health/health.js' %}"></script>
+{% endblock %}

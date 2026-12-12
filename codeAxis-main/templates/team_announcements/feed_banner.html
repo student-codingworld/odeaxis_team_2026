@@ -1,0 +1,46 @@
+{# Single dashboard banner fragment — rendered server-side for the async feed. #}
+<article class="announcement-banner card border-0 shadow-sm"
+         data-announcement-id="{{ announcement.pk }}"
+         data-announcement-style="BANNER">
+  <div class="row g-0 align-items-center announcement-banner-row">
+    {% if announcement.image %}
+    <div class="col-md-4 col-lg-3 announcement-banner-media">
+      <img src="{% url 'team_announcements:image' announcement.pk %}?variant=dashboard"
+           class="announcement-banner-image"
+           alt="{{ announcement.title }}"
+           width="480" height="270"
+           loading="lazy" decoding="async">
+    </div>
+    {% endif %}
+    <div class="{% if announcement.image %}col-md-8 col-lg-9{% else %}col-12{% endif %}">
+      <div class="card-body py-3">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+          <div>
+            {% if announcement.occasion %}
+            <span class="badge announcement-occasion-badge">{{ announcement.occasion }}</span>
+            {% endif %}
+            <h3 class="h6 mt-2 mb-1">{{ announcement.title }}</h3>
+            {% if announcement.subtitle %}
+            <p class="small text-white-50 mb-1">{{ announcement.subtitle }}</p>
+            {% endif %}
+            <p class="small mb-0 announcement-message-preview">
+              {{ announcement.message|truncatewords:50 }}
+            </p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            {% if announcement.cta_text and announcement.cta_url %}
+            <a href="{{ announcement.cta_url }}" class="btn btn-sm btn-accent"
+               rel="noopener noreferrer">{{ announcement.cta_text }}</a>
+            {% endif %}
+            {% if announcement.is_dismissible %}
+            <button type="button" class="btn btn-sm btn-outline-light announcement-dismiss"
+                    data-announcement-id="{{ announcement.pk }}"
+                    data-announcement-style="BANNER"
+                    aria-label="Dismiss {{ announcement.title }}">Dismiss</button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>

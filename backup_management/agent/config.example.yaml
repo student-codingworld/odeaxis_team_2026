@@ -1,0 +1,29 @@
+# CodeAxis Backup Agent - configuration template
+# Copy to ~/.config/codeaxis-backup-agent.yaml and run: chmod 600 <file>
+# NEVER commit a real device token.
+
+# HTTPS base URL of the CodeAxis production server (no trailing slash).
+server_base_url: "https://backup.example.com"
+
+# Device token shown ONCE when the destination was registered in the
+# Super Administrator dashboard. Rotate it from the dashboard if leaked.
+device_token: "REPLACE-WITH-DEVICE-TOKEN"
+
+# Local directory where verified backup copies are stored.
+local_store_path: "/var/lib/codeaxis-backup-agent/backups"
+
+# Seconds between synchronization passes (systemd timer default: 300 = 5 min).
+interval_seconds: 300
+
+# Timeout for API calls, in seconds.
+request_timeout: 60
+
+# Restricted SFTP settings for pulling files from the production server.
+# The private key stays on THIS device only; the matching public key is
+# enrolled in the dashboard (or via `agent.py --enroll`).
+sftp:
+  host: "backup.example.com"
+  port: 22
+  username: "codeaxis-backup"      # restricted, no-shell, chrooted account
+  key_path: "/var/lib/codeaxis-backup-agent/.ssh/id_ed25519"
+  public_key_path: "/var/lib/codeaxis-backup-agent/.ssh/id_ed25519.pub"
