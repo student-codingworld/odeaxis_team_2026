@@ -14,4 +14,8 @@ if not SECRET_KEY:
     SECRET_KEY = "insecure-development-only-key-do-not-use-in-production"
 
 if not ALLOWED_HOSTS:
-    ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
+ALLOWED_HOSTS = [
+    'odeaxis-team-2026-1.onrender.com',
+    'localhost',
+    '127.0.0.1',
+]
